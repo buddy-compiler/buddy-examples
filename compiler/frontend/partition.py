@@ -1123,6 +1123,9 @@ class Segment:
     def __init__(self, hart, hart_class, join):
         self.hart = hart
         self.hart_class = hart_class
+        # Placement within the class can differ from the logical partition
+        # that owns a join of the final output shards.
+        self.launch_rank = hart - 1 if hart else 0
         self.join = join
         self.name = None
         self.graph_class = None
@@ -1754,7 +1757,7 @@ class Device:
                 f'%{tag}{segment.name}{many} = "device.launch"({", ".join(operands)})'
                 f' <{{callee = @{segment.graph}, hart_class = "{segment.hart_class}",'
                 f" operandSegmentSizes = array<i32: {len(arguments)}, {len(results)}>}}>"
-                f" {{device.rank = {segment.hart - 1 if segment.hart else 0} : i64}}"
+                f" {{device.rank = {segment.launch_rank} : i64}}"
                 f" : ({', '.join(arguments + results)}) -> ({', '.join(results)})"
             )
             for index, name in enumerate(segment.outputs):

@@ -1,2 +1,146 @@
-[trace]
-node = []
+[[trace.node]]
+node = "convolution"
+id = 0
+tag = "convolution"
+cycle = true
+tensor = false
+
+[[trace.node]]
+node = "convolution_1"
+id = 1
+tag = "convolution_1"
+cycle = true
+tensor = false
+
+[[trace.node]]
+node = "convolution_2"
+id = 2
+tag = "convolution_2"
+cycle = true
+tensor = false
+
+[[trace.node]]
+node = "convolution_3"
+id = 3
+tag = "convolution_3"
+cycle = true
+tensor = false
+
+[[trace.node]]
+node = "convolution_4"
+id = 4
+tag = "convolution_4"
+cycle = true
+tensor = false
+
+[[trace.node]]
+node = "convolution_5"
+id = 5
+tag = "convolution_5"
+cycle = true
+tensor = false
+
+[[trace.node]]
+node = "convolution_6"
+id = 6
+tag = "convolution_6"
+cycle = true
+tensor = false
+
+[[trace.node]]
+node = "convolution_7"
+id = 7
+tag = "convolution_7"
+cycle = true
+tensor = false
+
+[[trace.node]]
+node = "convolution_8"
+id = 8
+tag = "convolution_8"
+cycle = true
+tensor = false
+
+[[trace.node]]
+node = "convolution_9"
+id = 9
+tag = "convolution_9"
+cycle = true
+tensor = false
+
+[[trace.node]]
+node = "convolution_10"
+id = 10
+tag = "convolution_10"
+cycle = true
+tensor = false
+
+[[trace.node]]
+node = "convolution_11"
+id = 11
+tag = "convolution_11"
+cycle = true
+tensor = false
+
+[[trace.node]]
+node = "convolution_12"
+id = 12
+tag = "convolution_12"
+cycle = true
+tensor = false
+
+[[trace.node]]
+node = "convolution_13"
+id = 13
+tag = "convolution_13"
+cycle = true
+tensor = false
+
+[[trace.node]]
+node = "convolution_14"
+id = 14
+tag = "convolution_14"
+cycle = true
+tensor = false
+
+[[trace.node]]
+node = "convolution_15"
+id = 15
+tag = "convolution_15"
+cycle = true
+tensor = false
+
+[[trace.node]]
+node = "convolution_16"
+id = 16
+tag = "convolution_16"
+cycle = true
+tensor = false
+
+[[trace.node]]
+node = "convolution_17"
+id = 17
+tag = "convolution_17"
+cycle = true
+tensor = false
+
+[[trace.node]]
+node = "convolution_18"
+id = 18
+tag = "convolution_18"
+cycle = true
+tensor = false
+
+[[trace.node]]
+node = "convolution_19"
+id = 19
+tag = "convolution_19"
+cycle = true
+tensor = false
+
+[[trace.node]]
+node = "addmm"
+id = 20
+tag = "addmm"
+cycle = true
+tensor = false

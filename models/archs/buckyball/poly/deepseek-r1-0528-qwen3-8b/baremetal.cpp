@@ -110,8 +110,9 @@ int main(void) {
     memcpy(stepCandidates + step * candidates, values,
            candidates * sizeof(float));
     differentTokens += nextToken != goldTokens[step];
-    printf("Token %u: %ld, reference %ld\n", step + 1, (long)nextToken,
-           (long)goldTokens[step]);
+    printf("Token %u: %ld, reference %ld, %lu cycles\n", step + 1,
+           (long)nextToken, (long)goldTokens[step],
+           (unsigned long)((end - begin) * DEVICE_CLINT_TICK_CYCLES));
     position += tokens;
     tokens = 1;
     for (unsigned i = 0; i < counts[0]; ++i) {

@@ -33,6 +33,7 @@ add_custom_command(
           frontend/quant/graph.py
           ${COMPILER_FRONTEND_SOURCES}
           buddy-pytorch-importer.py
+          trace/trace.toml
           ${MODEL_DIR}/mobilenet-v3-small/images/dog-32bit_224x224.bmp
           ${MODEL_DIR}/mobilenet-v3-small/model.py
           ${MODEL_DIR}/mobilenet-v3-small/output/mobilenet-v3-small/model.pth

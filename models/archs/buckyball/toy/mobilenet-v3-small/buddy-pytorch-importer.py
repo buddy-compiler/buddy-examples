@@ -29,7 +29,9 @@ from buddy.compiler.frontend import DynamoCompiler
 from buddy.compiler.graph import GraphDriver
 from buddy.compiler.graph.transform import simply_fuse
 from buddy.compiler.ops import tosa
+from buddy.compiler.trace import TraceConfig, load_trace_config
 
+model_dir = Path(__file__).resolve().parent
 output = Path(sys.argv[1])
 output.mkdir(parents=True, exist_ok=True)
 mobilenet = import_module("models.models.mobilenet-v3-small.model")
@@ -54,11 +56,13 @@ with torch.no_grad():
         output / "reference.data"
     )
 
+# The traced nodes are named as in the imported graph.
 compiler = DynamoCompiler(
     primary_registry={**tosa.ops_registry, **quant.ops_registry},
     aot_autograd_decomposition=get_decompositions(
         [torch.ops.aten.hardsigmoid.default, torch.ops.aten.hardswish.default]
     ),
+    trace=TraceConfig(load_trace_config(model_dir / "trace/trace.toml")),
 )
 with torch.no_grad():
     (graph,) = compiler.importer(model, *mobilenet.inputs())

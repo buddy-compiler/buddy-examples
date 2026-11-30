@@ -10,11 +10,13 @@ add_custom_command(
   OUTPUT ${DESIGN_OUTPUT}/gvn/lenet/npu/checks.mlir
   COMMAND ${CMAKE_COMMAND} -E make_directory ${DESIGN_OUTPUT}/gvn/lenet/npu
   COMMAND ${COMPILER_BUILD}/bin/buddy-opt
+            --load-dialect-plugin=${GENERIC_COMPILER}
             --load-dialect-plugin=${STACK_ROOT}/gvn/build/gvn-compiler/libgvn-compiler.so
             --load-pass-plugin=${STACK_ROOT}/gvn/build/gvn-compiler/libgvn-compiler.so
             -mlir-print-debuginfo ${OUTPUT_DIR}/subgraph0_linalg.mlir "-gvn-insert-op-checks=ops=linalg.matmul,linalg.batch_matmul,linalg.batch_matmul_transpose_b,linalg.conv_2d_nhwc_fhwc,linalg.conv_2d_nchw_fchw,linalg.conv_2d_nhwc_hwcf"
             -o ${DESIGN_OUTPUT}/gvn/lenet/npu/checks.mlir
   DEPENDS ${OUTPUT_DIR}/subgraph0_linalg.mlir
+          ${GENERIC_COMPILER}
           ${STACK_ROOT}/gvn/build/gvn-compiler/libgvn-compiler.so
   VERBATIM
 )
@@ -32,16 +34,21 @@ if(EXISTS ${DESIGN_OUTPUT}/gvn/lenet/slice0/parts)
     # The tiles of its operation, which the driver writes (1: the whole).
     file(READ ${DESIGN_OUTPUT}/gvn/lenet/slice${index}/parts parts)
     string(STRIP "${parts}" parts)
+    # How its loops are cut (gvn-slice-op's first or even).
+    file(READ ${DESIGN_OUTPUT}/gvn/lenet/slice${index}/cut cut)
+    string(STRIP "${cut}" cut)
     add_custom_command(
       OUTPUT ${DESIGN_OUTPUT}/gvn/lenet/slice${index}/slice.mlir
              ${DESIGN_OUTPUT}/gvn/lenet/slice${index}/layout.json
       COMMAND ${CMAKE_COMMAND} -E make_directory ${DESIGN_OUTPUT}/gvn/lenet/slice${index}
       COMMAND ${COMPILER_BUILD}/bin/buddy-opt
+                --load-dialect-plugin=${GENERIC_COMPILER}
                 --load-dialect-plugin=${STACK_ROOT}/gvn/build/gvn-compiler/libgvn-compiler.so
-                --load-pass-plugin=${STACK_ROOT}/gvn/build/gvn-compiler/libgvn-compiler.so ${DESIGN_OUTPUT}/gvn/lenet/npu/checks.mlir "-gvn-slice-op=index=${index} parts=${parts} layout=${DESIGN_OUTPUT}/gvn/lenet/slice${index}/layout.json"
+                --load-pass-plugin=${STACK_ROOT}/gvn/build/gvn-compiler/libgvn-compiler.so ${DESIGN_OUTPUT}/gvn/lenet/npu/checks.mlir "-gvn-slice-op=index=${index} parts=${parts} ${cut} layout=${DESIGN_OUTPUT}/gvn/lenet/slice${index}/layout.json"
                 -o ${DESIGN_OUTPUT}/gvn/lenet/slice${index}/slice.mlir
       DEPENDS ${DESIGN_OUTPUT}/gvn/lenet/npu/checks.mlir
               ${DESIGN_OUTPUT}/gvn/lenet/slice${index}/parts
+              ${DESIGN_OUTPUT}/gvn/lenet/slice${index}/cut
               ${STACK_ROOT}/gvn/build/gvn-compiler/libgvn-compiler.so
       VERBATIM
     )

@@ -104,7 +104,7 @@ def cut(graph, params, design, name, example, prepared, heads, groups, head_dim)
         for name in replicated
         if not any(parent in replicated for parent in graph.node_table[name].parents)
     }
-    return partition(
+    device = partition(
         graph,
         params,
         count,
@@ -121,6 +121,13 @@ def cut(graph, params, design, name, example, prepared, heads, groups, head_dim)
         classes,
         True,
     )
+    if name == "prefix":
+        # Each layer joins its own K/V cache. The action harts can consume
+        # that layer as soon as its join finishes on any dense hart.
+        joins = (s for s in device.segments if s.hart == 0 and s.join)
+        for index, segment in enumerate(joins):
+            segment.launch_rank = index % count
+    return device
 
 
 def classify(device, segment, name):

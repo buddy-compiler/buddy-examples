@@ -14,16 +14,43 @@ set(MAGIA_RUNTIME "${DESIGN_HART_STACK_magia}/runtime")
 # The boot of the host hart: start.S, syscalls.c.
 set(BOOT_DIR "${STACK_ROOT}/runtime/boot")
 list(TRANSFORM DESIGN_DEFS PREPEND "-D" OUTPUT_VARIABLE DESIGN_DEFINES)
+list(
+  APPEND DESIGN_DEFINES
+  "-DDEVICE_TRACE_BASE=${DESIGN_DEVICE_TRACE_BASE}ULL"
+  "-DDEVICE_TRACE_STRIDE=${DESIGN_DEVICE_TRACE_STRIDE}ULL"
+)
 # The model region of the DDR, where a Linux runner maps its weights from.
 math(EXPR MODEL_OFFSET "${DESIGN_DEVICE_DDR_BYTES} - ${DESIGN_DEVICE_DDR_MODEL}")
 math(EXPR MODEL_IMAGE "${DESIGN_DEVICE_DDR_BASE} + ${MODEL_OFFSET}" OUTPUT_FORMAT HEXADECIMAL)
-# What a compiled graph calls of MLIR's runtime, in the Linux runners (shared libraries).
-add_library(magia-runtime OBJECT EXCLUDE_FROM_ALL "${RUNTIME_DIR}/services/mlir.cpp")
+# What a compiled graph calls of MLIR's runtime and the cycle traces, in the
+# Linux runners (shared libraries): the traces go to /dev/trace, which records
+# them with the device's other events.
+add_library(magia-runtime OBJECT EXCLUDE_FROM_ALL "${LIB_DIR}/CRunnerUtils.cpp" "${LIB_DIR}/native_trace.cpp"
+  "${RUNTIME_DIR}/trace/trace.cpp" "${RUNTIME_DIR}/trace/cycle_device.cpp"
+)
 target_include_directories(magia-runtime
-  PRIVATE "${BUDDY_SOURCE}/llvm/mlir/include/mlir/ExecutionEngine"
+  PRIVATE "${RUNTIME_DIR}/trace"
+          "${BUDDY_SOURCE}/llvm/mlir/include/mlir/ExecutionEngine"
 )
 set_target_properties(magia-runtime
   PROPERTIES POSITION_INDEPENDENT_CODE ON
+)
+
+# ===----------------------------------------------------------------------===
+# The generic midend: buddy-opt loads libgeneric-compiler.so for the frontend
+# dialect and lower-frontend-fake-op, which turns the trace points into calls
+# of the trace runtime.
+# ===----------------------------------------------------------------------===
+include(ExternalProject)
+set(GENERIC_COMPILER "${CMAKE_BINARY_DIR}/generic-compiler/libgeneric-compiler.so")
+ExternalProject_Add(
+  generic-compiler
+  SOURCE_DIR "${STACK_ROOT}/compiler/generic"
+  BINARY_DIR "${CMAKE_BINARY_DIR}/generic-compiler"
+  CMAKE_ARGS "-DMLIR_DIR=${BUDDY_SOURCE}/llvm/build/lib/cmake/mlir"
+  INSTALL_COMMAND ""
+  BUILD_ALWAYS ON
+  BUILD_BYPRODUCTS "${GENERIC_COMPILER}"
 )
 
 if(MODEL)

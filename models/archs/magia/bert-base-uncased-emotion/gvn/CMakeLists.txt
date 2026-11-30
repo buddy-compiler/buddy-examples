@@ -10,11 +10,13 @@ add_custom_command(
   OUTPUT ${DESIGN_OUTPUT}/gvn/bert-base-uncased-emotion/npu/checks.mlir
   COMMAND ${CMAKE_COMMAND} -E make_directory ${DESIGN_OUTPUT}/gvn/bert-base-uncased-emotion/npu
   COMMAND ${COMPILER_BUILD}/bin/buddy-opt
+            --load-dialect-plugin=${GENERIC_COMPILER}
             --load-dialect-plugin=${STACK_ROOT}/gvn/build/gvn-compiler/libgvn-compiler.so
             --load-pass-plugin=${STACK_ROOT}/gvn/build/gvn-compiler/libgvn-compiler.so
             -mlir-print-debuginfo ${OUTPUT_DIR}/subgraph0_linalg.mlir "-gvn-insert-op-checks=ops=linalg.matmul,linalg.batch_matmul"
             -o ${DESIGN_OUTPUT}/gvn/bert-base-uncased-emotion/npu/checks.mlir
   DEPENDS ${OUTPUT_DIR}/subgraph0_linalg.mlir
+          ${GENERIC_COMPILER}
           ${STACK_ROOT}/gvn/build/gvn-compiler/libgvn-compiler.so
   VERBATIM
 )
@@ -42,6 +44,7 @@ if(EXISTS ${DESIGN_OUTPUT}/gvn/bert-base-uncased-emotion/slice0/parts)
              ${DESIGN_OUTPUT}/gvn/bert-base-uncased-emotion/slice${index}/layout.json
       COMMAND ${CMAKE_COMMAND} -E make_directory ${DESIGN_OUTPUT}/gvn/bert-base-uncased-emotion/slice${index}
       COMMAND ${COMPILER_BUILD}/bin/buddy-opt
+                --load-dialect-plugin=${GENERIC_COMPILER}
                 --load-dialect-plugin=${STACK_ROOT}/gvn/build/gvn-compiler/libgvn-compiler.so
                 --load-pass-plugin=${STACK_ROOT}/gvn/build/gvn-compiler/libgvn-compiler.so ${DESIGN_OUTPUT}/gvn/bert-base-uncased-emotion/npu/checks.mlir "-gvn-slice-op=index=${index} parts=${parts} first=0 layout=${DESIGN_OUTPUT}/gvn/bert-base-uncased-emotion/slice${index}/layout.json"
                 -o ${DESIGN_OUTPUT}/gvn/bert-base-uncased-emotion/slice${index}/slice.mlir

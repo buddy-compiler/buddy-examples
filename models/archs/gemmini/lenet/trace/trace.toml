@@ -1,0 +1,34 @@
+[[trace.node]]
+node = "convolution"
+id = 0
+tag = "convolution"
+cycle = true
+tensor = false
+
+[[trace.node]]
+node = "convolution_1"
+id = 1
+tag = "convolution_1"
+cycle = true
+tensor = false
+
+[[trace.node]]
+node = "addmm"
+id = 2
+tag = "addmm"
+cycle = true
+tensor = false
+
+[[trace.node]]
+node = "addmm_1"
+id = 3
+tag = "addmm_1"
+cycle = true
+tensor = false
+
+[[trace.node]]
+node = "addmm_2"
+id = 4
+tag = "addmm_2"
+cycle = true
+tensor = false

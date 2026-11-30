@@ -92,6 +92,7 @@ add_custom_command(
 add_custom_command(
   OUTPUT subgraph0.o
   BYPRODUCTS ${OUTPUT_DIR}/subgraph0_linalg.mlir
+             ${OUTPUT_DIR}/subgraph0_frontend.mlir
              ${OUTPUT_DIR}/subgraph0_bufferized.mlir
              ${OUTPUT_DIR}/subgraph0_gemmini.mlir
              ${OUTPUT_DIR}/subgraph0_cwrappers.mlir
@@ -99,9 +100,15 @@ add_custom_command(
              ${OUTPUT_DIR}/subgraph0_llvm.mlir
              ${OUTPUT_DIR}/subgraph0.ll
   COMMAND ${COMPILER_BUILD}/bin/buddy-opt ${OUTPUT_DIR}/subgraph0.mlir
+            --load-dialect-plugin=${GENERIC_COMPILER}
             -pass-pipeline "builtin.module(func.func(tosa-to-linalg-named, tosa-to-linalg, tosa-to-tensor, tosa-to-arith))"
             -o ${OUTPUT_DIR}/subgraph0_linalg.mlir
   COMMAND ${COMPILER_BUILD}/bin/buddy-opt ${OUTPUT_DIR}/subgraph0_linalg.mlir
+            --load-dialect-plugin=${GENERIC_COMPILER}
+            --load-pass-plugin=${GENERIC_COMPILER}
+            -lower-frontend-fake-op
+            -o ${OUTPUT_DIR}/subgraph0_frontend.mlir
+  COMMAND ${COMPILER_BUILD}/bin/buddy-opt ${OUTPUT_DIR}/subgraph0_frontend.mlir
             -eliminate-empty-tensors
             -convert-elementwise-to-linalg
             -convert-tensor-to-linalg
@@ -136,6 +143,7 @@ add_custom_command(
             --buddy-to-llvmir -o ${OUTPUT_DIR}/subgraph0.ll
   COMMAND ${COMPILER_BUILD}/bin/buddy-llc ${OUTPUT_DIR}/subgraph0.ll -filetype=obj -relocation-model=pic -mtriple=riscv64 -O2 -mattr=+m,+d,+xgemmini -float-abi=hard -o subgraph0.o
   DEPENDS ${OUTPUT_DIR}/subgraph0.mlir
+          ${GENERIC_COMPILER}
   COMMENT "Building subgraph0.o"
   VERBATIM
 )
@@ -158,7 +166,7 @@ target_include_directories(yolo26n-gemmini-runner
 )
 target_link_libraries(yolo26n-gemmini-runner
   PRIVATE yolo26n-gemmini-model
-          gemmini-runtime
+          gemmini-linux-runtime
           model_image
 )
 

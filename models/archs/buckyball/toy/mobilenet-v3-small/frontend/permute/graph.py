@@ -1,4 +1,5 @@
 from buddy.compiler.graph.operation import (
+    AddMMOp,
     AdaptiveAvgPool2dOp,
     AddOp,
     CatOp,
@@ -107,7 +108,13 @@ def permute(graph):
         permute.name = t.name
         graph.displace_node(t, permute)
         permute.add_argument([1, 0])
+    # The decomposition drops the trace of an addmm; its matmul keeps it.
+    traces = {
+        node.name: node.trace_meta for node in graph.body if isinstance(node, AddMMOp)
+    }
     decompose_addmm_to_mm_add(graph)
+    for name, trace in traces.items():
+        graph.node_table[name + "_decomposed_mm"].trace_meta = trace
     for matmul in list(graph.body):
         if not isinstance(matmul, MatmulOp):
             continue

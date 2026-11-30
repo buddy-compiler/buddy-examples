@@ -51,6 +51,7 @@ add_custom_command(
   DEPENDS ${COMPILER_FRONTEND_SOURCES}
           ${RECIPE_FRONTEND_SOURCES}
           ${CMAKE_CURRENT_SOURCE_DIR}/buddy-pytorch-importer.py
+          trace/trace.toml
           ${CMAKE_CURRENT_SOURCE_DIR}/frontend/permute/graph.py
           ${MODEL_DIR}/laya/model.py
           ${MODEL_DIR}/laya/data.py

@@ -1,0 +1,685 @@
+[[trace.node]]
+node = "addmm"
+id = 0
+tag = "addmm"
+cycle = true
+tensor = false
+
+[[trace.node]]
+node = "addmm_1"
+id = 1
+tag = "addmm_1"
+cycle = true
+tensor = false
+
+[[trace.node]]
+node = "addmm_2"
+id = 2
+tag = "addmm_2"
+cycle = true
+tensor = false
+
+[[trace.node]]
+node = "bmm"
+id = 3
+tag = "bmm"
+cycle = true
+tensor = false
+
+[[trace.node]]
+node = "bmm_1"
+id = 4
+tag = "bmm_1"
+cycle = true
+tensor = false
+
+[[trace.node]]
+node = "addmm_3"
+id = 5
+tag = "addmm_3"
+cycle = true
+tensor = false
+
+[[trace.node]]
+node = "addmm_4"
+id = 6
+tag = "addmm_4"
+cycle = true
+tensor = false
+
+[[trace.node]]
+node = "addmm_5"
+id = 7
+tag = "addmm_5"
+cycle = true
+tensor = false
+
+[[trace.node]]
+node = "addmm_6"
+id = 8
+tag = "addmm_6"
+cycle = true
+tensor = false
+
+[[trace.node]]
+node = "addmm_7"
+id = 9
+tag = "addmm_7"
+cycle = true
+tensor = false
+
+[[trace.node]]
+node = "addmm_8"
+id = 10
+tag = "addmm_8"
+cycle = true
+tensor = false
+
+[[trace.node]]
+node = "bmm_2"
+id = 11
+tag = "bmm_2"
+cycle = true
+tensor = false
+
+[[trace.node]]
+node = "bmm_3"
+id = 12
+tag = "bmm_3"
+cycle = true
+tensor = false
+
+[[trace.node]]
+node = "addmm_9"
+id = 13
+tag = "addmm_9"
+cycle = true
+tensor = false
+
+[[trace.node]]
+node = "addmm_10"
+id = 14
+tag = "addmm_10"
+cycle = true
+tensor = false
+
+[[trace.node]]
+node = "addmm_11"
+id = 15
+tag = "addmm_11"
+cycle = true
+tensor = false
+
+[[trace.node]]
+node = "addmm_12"
+id = 16
+tag = "addmm_12"
+cycle = true
+tensor = false
+
+[[trace.node]]
+node = "addmm_13"
+id = 17
+tag = "addmm_13"
+cycle = true
+tensor = false
+
+[[trace.node]]
+node = "addmm_14"
+id = 18
+tag = "addmm_14"
+cycle = true
+tensor = false
+
+[[trace.node]]
+node = "bmm_4"
+id = 19
+tag = "bmm_4"
+cycle = true
+tensor = false
+
+[[trace.node]]
+node = "bmm_5"
+id = 20
+tag = "bmm_5"
+cycle = true
+tensor = false
+
+[[trace.node]]
+node = "addmm_15"
+id = 21
+tag = "addmm_15"
+cycle = true
+tensor = false
+
+[[trace.node]]
+node = "addmm_16"
+id = 22
+tag = "addmm_16"
+cycle = true
+tensor = false
+
+[[trace.node]]
+node = "addmm_17"
+id = 23
+tag = "addmm_17"
+cycle = true
+tensor = false
+
+[[trace.node]]
+node = "addmm_18"
+id = 24
+tag = "addmm_18"
+cycle = true
+tensor = false
+
+[[trace.node]]
+node = "addmm_19"
+id = 25
+tag = "addmm_19"
+cycle = true
+tensor = false
+
+[[trace.node]]
+node = "addmm_20"
+id = 26
+tag = "addmm_20"
+cycle = true
+tensor = false
+
+[[trace.node]]
+node = "bmm_6"
+id = 27
+tag = "bmm_6"
+cycle = true
+tensor = false
+
+[[trace.node]]
+node = "bmm_7"
+id = 28
+tag = "bmm_7"
+cycle = true
+tensor = false
+
+[[trace.node]]
+node = "addmm_21"
+id = 29
+tag = "addmm_21"
+cycle = true
+tensor = false
+
+[[trace.node]]
+node = "addmm_22"
+id = 30
+tag = "addmm_22"
+cycle = true
+tensor = false
+
+[[trace.node]]
+node = "addmm_23"
+id = 31
+tag = "addmm_23"
+cycle = true
+tensor = false
+
+[[trace.node]]
+node = "addmm_24"
+id = 32
+tag = "addmm_24"
+cycle = true
+tensor = false
+
+[[trace.node]]
+node = "addmm_25"
+id = 33
+tag = "addmm_25"
+cycle = true
+tensor = false
+
+[[trace.node]]
+node = "addmm_26"
+id = 34
+tag = "addmm_26"
+cycle = true
+tensor = false
+
+[[trace.node]]
+node = "bmm_8"
+id = 35
+tag = "bmm_8"
+cycle = true
+tensor = false
+
+[[trace.node]]
+node = "bmm_9"
+id = 36
+tag = "bmm_9"
+cycle = true
+tensor = false
+
+[[trace.node]]
+node = "addmm_27"
+id = 37
+tag = "addmm_27"
+cycle = true
+tensor = false
+
+[[trace.node]]
+node = "addmm_28"
+id = 38
+tag = "addmm_28"
+cycle = true
+tensor = false
+
+[[trace.node]]
+node = "addmm_29"
+id = 39
+tag = "addmm_29"
+cycle = true
+tensor = false
+
+[[trace.node]]
+node = "addmm_30"
+id = 40
+tag = "addmm_30"
+cycle = true
+tensor = false
+
+[[trace.node]]
+node = "addmm_31"
+id = 41
+tag = "addmm_31"
+cycle = true
+tensor = false
+
+[[trace.node]]
+node = "addmm_32"
+id = 42
+tag = "addmm_32"
+cycle = true
+tensor = false
+
+[[trace.node]]
+node = "bmm_10"
+id = 43
+tag = "bmm_10"
+cycle = true
+tensor = false
+
+[[trace.node]]
+node = "bmm_11"
+id = 44
+tag = "bmm_11"
+cycle = true
+tensor = false
+
+[[trace.node]]
+node = "addmm_33"
+id = 45
+tag = "addmm_33"
+cycle = true
+tensor = false
+
+[[trace.node]]
+node = "addmm_34"
+id = 46
+tag = "addmm_34"
+cycle = true
+tensor = false
+
+[[trace.node]]
+node = "addmm_35"
+id = 47
+tag = "addmm_35"
+cycle = true
+tensor = false
+
+[[trace.node]]
+node = "addmm_36"
+id = 48
+tag = "addmm_36"
+cycle = true
+tensor = false
+
+[[trace.node]]
+node = "addmm_37"
+id = 49
+tag = "addmm_37"
+cycle = true
+tensor = false
+
+[[trace.node]]
+node = "addmm_38"
+id = 50
+tag = "addmm_38"
+cycle = true
+tensor = false
+
+[[trace.node]]
+node = "bmm_12"
+id = 51
+tag = "bmm_12"
+cycle = true
+tensor = false
+
+[[trace.node]]
+node = "bmm_13"
+id = 52
+tag = "bmm_13"
+cycle = true
+tensor = false
+
+[[trace.node]]
+node = "addmm_39"
+id = 53
+tag = "addmm_39"
+cycle = true
+tensor = false
+
+[[trace.node]]
+node = "addmm_40"
+id = 54
+tag = "addmm_40"
+cycle = true
+tensor = false
+
+[[trace.node]]
+node = "addmm_41"
+id = 55
+tag = "addmm_41"
+cycle = true
+tensor = false
+
+[[trace.node]]
+node = "addmm_42"
+id = 56
+tag = "addmm_42"
+cycle = true
+tensor = false
+
+[[trace.node]]
+node = "addmm_43"
+id = 57
+tag = "addmm_43"
+cycle = true
+tensor = false
+
+[[trace.node]]
+node = "addmm_44"
+id = 58
+tag = "addmm_44"
+cycle = true
+tensor = false
+
+[[trace.node]]
+node = "bmm_14"
+id = 59
+tag = "bmm_14"
+cycle = true
+tensor = false
+
+[[trace.node]]
+node = "bmm_15"
+id = 60
+tag = "bmm_15"
+cycle = true
+tensor = false
+
+[[trace.node]]
+node = "addmm_45"
+id = 61
+tag = "addmm_45"
+cycle = true
+tensor = false
+
+[[trace.node]]
+node = "addmm_46"
+id = 62
+tag = "addmm_46"
+cycle = true
+tensor = false
+
+[[trace.node]]
+node = "addmm_47"
+id = 63
+tag = "addmm_47"
+cycle = true
+tensor = false
+
+[[trace.node]]
+node = "addmm_48"
+id = 64
+tag = "addmm_48"
+cycle = true
+tensor = false
+
+[[trace.node]]
+node = "addmm_49"
+id = 65
+tag = "addmm_49"
+cycle = true
+tensor = false
+
+[[trace.node]]
+node = "addmm_50"
+id = 66
+tag = "addmm_50"
+cycle = true
+tensor = false
+
+[[trace.node]]
+node = "bmm_16"
+id = 67
+tag = "bmm_16"
+cycle = true
+tensor = false
+
+[[trace.node]]
+node = "bmm_17"
+id = 68
+tag = "bmm_17"
+cycle = true
+tensor = false
+
+[[trace.node]]
+node = "addmm_51"
+id = 69
+tag = "addmm_51"
+cycle = true
+tensor = false
+
+[[trace.node]]
+node = "addmm_52"
+id = 70
+tag = "addmm_52"
+cycle = true
+tensor = false
+
+[[trace.node]]
+node = "addmm_53"
+id = 71
+tag = "addmm_53"
+cycle = true
+tensor = false
+
+[[trace.node]]
+node = "addmm_54"
+id = 72
+tag = "addmm_54"
+cycle = true
+tensor = false
+
+[[trace.node]]
+node = "addmm_55"
+id = 73
+tag = "addmm_55"
+cycle = true
+tensor = false
+
+[[trace.node]]
+node = "addmm_56"
+id = 74
+tag = "addmm_56"
+cycle = true
+tensor = false
+
+[[trace.node]]
+node = "bmm_18"
+id = 75
+tag = "bmm_18"
+cycle = true
+tensor = false
+
+[[trace.node]]
+node = "bmm_19"
+id = 76
+tag = "bmm_19"
+cycle = true
+tensor = false
+
+[[trace.node]]
+node = "addmm_57"
+id = 77
+tag = "addmm_57"
+cycle = true
+tensor = false
+
+[[trace.node]]
+node = "addmm_58"
+id = 78
+tag = "addmm_58"
+cycle = true
+tensor = false
+
+[[trace.node]]
+node = "addmm_59"
+id = 79
+tag = "addmm_59"
+cycle = true
+tensor = false
+
+[[trace.node]]
+node = "addmm_60"
+id = 80
+tag = "addmm_60"
+cycle = true
+tensor = false
+
+[[trace.node]]
+node = "addmm_61"
+id = 81
+tag = "addmm_61"
+cycle = true
+tensor = false
+
+[[trace.node]]
+node = "addmm_62"
+id = 82
+tag = "addmm_62"
+cycle = true
+tensor = false
+
+[[trace.node]]
+node = "bmm_20"
+id = 83
+tag = "bmm_20"
+cycle = true
+tensor = false
+
+[[trace.node]]
+node = "bmm_21"
+id = 84
+tag = "bmm_21"
+cycle = true
+tensor = false
+
+[[trace.node]]
+node = "addmm_63"
+id = 85
+tag = "addmm_63"
+cycle = true
+tensor = false
+
+[[trace.node]]
+node = "addmm_64"
+id = 86
+tag = "addmm_64"
+cycle = true
+tensor = false
+
+[[trace.node]]
+node = "addmm_65"
+id = 87
+tag = "addmm_65"
+cycle = true
+tensor = false
+
+[[trace.node]]
+node = "addmm_66"
+id = 88
+tag = "addmm_66"
+cycle = true
+tensor = false
+
+[[trace.node]]
+node = "addmm_67"
+id = 89
+tag = "addmm_67"
+cycle = true
+tensor = false
+
+[[trace.node]]
+node = "addmm_68"
+id = 90
+tag = "addmm_68"
+cycle = true
+tensor = false
+
+[[trace.node]]
+node = "bmm_22"
+id = 91
+tag = "bmm_22"
+cycle = true
+tensor = false
+
+[[trace.node]]
+node = "bmm_23"
+id = 92
+tag = "bmm_23"
+cycle = true
+tensor = false
+
+[[trace.node]]
+node = "addmm_69"
+id = 93
+tag = "addmm_69"
+cycle = true
+tensor = false
+
+[[trace.node]]
+node = "addmm_70"
+id = 94
+tag = "addmm_70"
+cycle = true
+tensor = false
+
+[[trace.node]]
+node = "addmm_71"
+id = 95
+tag = "addmm_71"
+cycle = true
+tensor = false
+
+[[trace.node]]
+node = "addmm_72"
+id = 96
+tag = "addmm_72"
+cycle = true
+tensor = false
+
+[[trace.node]]
+node = "addmm_73"
+id = 97
+tag = "addmm_73"
+cycle = true
+tensor = false

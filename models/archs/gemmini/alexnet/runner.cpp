@@ -16,6 +16,7 @@
 //
 //===----------------------------------------------------------------------===//
 
+#include "resources.h"
 #include "testutils.h"
 #include <algorithm>
 #include <buddy/Core/Container.h>
@@ -56,6 +57,44 @@ template <typename T> MemRef<T, 1> loadBinary(const std::string &path) {
   std::cout << "\033[34;1m[Log] \033[0mLoad time: " << loadTime << "s"
             << std::endl;
   return tensor;
+}
+
+// The mapping owns the DDR view. The MemRef passes the aligned data pointer to
+// MLIR and leaves its allocation pointer null.
+template <typename T> class MappedWeight : public MemRef<T, 1> {
+  resources::Mapping mapping;
+
+public:
+  MappedWeight(const std::string &path, size_t bytes)
+      : MemRef<T, 1>(std::vector<size_t>{bytes / sizeof(T)}, false, 0),
+        mapping(path, bytes, 64) {
+    if (bytes % sizeof(T))
+      throw std::runtime_error("invalid tensor byte count: " + path);
+    this->aligned = static_cast<T *>(mapping.data());
+  }
+};
+
+static uint64_t infer(const buddy::runtime::ModelManifest &manifest,
+                      MemRef<float, 2> &output, MemRef<float, 4> &input) {
+  const auto &paths = manifest.weightPaths;
+  auto forward = [&](auto &parameters, auto &biases, auto &weights) {
+    const auto start = read_counter();
+    _mlir_ciface_forward(&output, &parameters, &biases, &weights, &input);
+    return read_counter() - start;
+  };
+  const auto image = manifest.moduleAttrs.find("image_base");
+  if (image != manifest.moduleAttrs.end()) {
+    resources::configure(std::stoull(image->second, nullptr, 0));
+    const auto &files = resources::image.files;
+    MappedWeight<float> parameters(paths.at(0), files.at(paths.at(0)).bytes);
+    MappedWeight<int32_t> biases(paths.at(1), files.at(paths.at(1)).bytes);
+    MappedWeight<int8_t> weights(paths.at(2), files.at(paths.at(2)).bytes);
+    return forward(parameters, biases, weights);
+  }
+  auto parameters = loadBinary<float>(paths.at(0));
+  auto biases = loadBinary<int32_t>(paths.at(1));
+  auto weights = loadBinary<int8_t>(paths.at(2));
+  return forward(parameters, biases, weights);
 }
 
 // Softmax function.
@@ -105,13 +144,8 @@ public:
       MemRef<float, 4> input(pixels.getData(),
                              std::vector<size_t>{1, 3, 224, 224});
       MemRef<float, 2> output(std::vector<size_t>{1, 1000}, false, 0);
-      auto parameters = loadBinary<float>(manifest.weightPaths.at(0));
-      auto biases = loadBinary<int32_t>(manifest.weightPaths.at(1));
-      auto weights = loadBinary<int8_t>(manifest.weightPaths.at(2));
-      const auto start = read_counter();
-      _mlir_ciface_forward(&output, &parameters, &biases, &weights, &input);
       printf("Inference cycles: %lu\n",
-             (unsigned long)(read_counter() - start));
+             static_cast<unsigned long>(infer(manifest, output, input)));
       const float *values = output.getData(), *gold = reference.getData();
       const auto best = std::max_element(values, values + 1000) - values;
       const auto expected = std::max_element(gold, gold + 1000) - gold;
@@ -141,16 +175,9 @@ public:
 
     MemRef<float, 2> output(std::vector<size_t>{1, 1000}, false, 0);
 
-    auto parameters = loadBinary<float>(manifest.weightPaths.at(0));
-    auto quantizedBias = loadBinary<int32_t>(manifest.weightPaths.at(1));
-    auto quantizedWeights = loadBinary<int8_t>(manifest.weightPaths.at(2));
-
     std::cout << "\033[34;1m[Log] \033[0mStarting inference..." << std::endl;
-    unsigned long start = read_counter();
-    _mlir_ciface_forward(&output, &parameters, &quantizedBias,
-                         &quantizedWeights, &inputResize);
-    unsigned long end = read_counter();
-    std::cout << "Counter: " << end - start << std::endl;
+    const auto elapsed = infer(manifest, output, inputResize);
+    std::cout << "Counter: " << elapsed << std::endl;
 
     auto out = output.getData();
     softmax(out, 1000);

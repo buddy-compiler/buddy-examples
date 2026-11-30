@@ -9,6 +9,7 @@ from torch.overrides import TorchFunctionMode
 from torch._inductor.decomposition import decompositions
 from transformers import AutoTokenizer
 
+from buddy.compiler.trace import TraceConfig, load_trace_config
 from buddy.compiler.frontend import DynamoCompiler
 from buddy.compiler.graph import GraphDriver
 from buddy.compiler.graph.transform import simply_fuse
@@ -35,7 +36,7 @@ torch._dynamo.mark_dynamic(tokens, 1, min=1, max=model.capacity)
 compiler = DynamoCompiler(
     primary_registry={**tosa.ops_registry, "IndexPutOp": update},
     aot_autograd_decomposition=decompositions,
-    trace=None,
+    trace=TraceConfig(load_trace_config(model_dir / "trace/trace.toml")),
 )
 with torch.no_grad():
     (graph,) = compiler.importer(decoder, tokens, start, keys, values)

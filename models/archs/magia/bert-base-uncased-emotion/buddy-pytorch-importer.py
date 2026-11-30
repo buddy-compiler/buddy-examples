@@ -7,6 +7,7 @@ import numpy as np
 import torch
 from torch.overrides import TorchFunctionMode
 
+from buddy.compiler.trace import TraceConfig, load_trace_config
 from buddy.compiler.frontend import DynamoCompiler
 from buddy.compiler.graph import GraphDriver
 from buddy.compiler.graph.transform import simply_fuse
@@ -31,7 +32,7 @@ model = bert.load()
 compiler = DynamoCompiler(
     primary_registry=tosa.ops_registry,
     aot_autograd_decomposition=decompositions,
-    trace=None,
+    trace=TraceConfig(load_trace_config(model_dir / "trace/trace.toml")),
 )
 with torch.no_grad():
     (graph,) = compiler.importer(model, *bert.inputs())

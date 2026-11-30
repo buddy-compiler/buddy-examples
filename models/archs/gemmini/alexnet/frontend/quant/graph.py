@@ -3,6 +3,7 @@ import torch
 from buddy.compiler.graph.graph import NodeType
 from buddy.compiler.graph.operation import (
     Conv2dOp,
+    MatmulOp,
     PlaceholderOp,
     TransposeMatmulFusedOp,
 )
@@ -155,5 +156,16 @@ def quantize(graph, params, parameter_names, calibration):
             TensorDType.Float32,
         )
         replace_uses(graph, accumulator, restored)
+        if isinstance(op, TransposeMatmulFusedOp):
+            # Quantize in checkpoint [N, K] order to preserve the per-output
+            # scales, then store the immutable weights in Gemmini's [K, N] order.
+            assert op.args[2] == [1, 0] and weight.children == [op.name]
+            packed = values[weight.name].t().contiguous()
+            values[weight.name] = packed
+            weight.tensor_meta["shape"] = list(packed.shape)
+            matmul = MatmulOp()
+            matmul.name = op.name
+            graph.displace_node(op, matmul)
+            matmul.args.pop()
     sort_graph(graph)
     return [values[node.name] for node in graph.params]

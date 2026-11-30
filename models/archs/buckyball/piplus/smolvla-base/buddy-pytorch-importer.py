@@ -194,7 +194,7 @@ for name, graph in graphs.items():
     ball(device)
     (output / f"04-partitioned-{name}.txt").write_text(
         "".join(
-            f"{s.name}: graph {s.graph} (on {s.hart_class} hart {s.hart}), {len(s.ops)} operations\n"
+            f"{s.name}: graph {s.graph} (on {s.hart_class} rank {s.launch_rank}), {len(s.ops)} operations\n"
             f"  inputs: {', '.join(s.inputs)}\n  outputs: {', '.join(s.outputs)}\n"
             for s in device.segments
         )

@@ -28,6 +28,7 @@ add_custom_command(
   DEPENDS ${RECIPE_FRONTEND_SOURCES}
           ${COMPILER_FRONTEND_SOURCES}
           ${CMAKE_CURRENT_SOURCE_DIR}/buddy-pytorch-importer.py
+          trace/trace.toml
           ${OUTPUT_DIR}/calibration.json
           ${MODEL_DIR}/alexnet/output/alexnet/model.pth
           ${MODEL_DIR}/alexnet/model.py
@@ -81,6 +82,7 @@ add_custom_command(
 add_custom_command(
   OUTPUT subgraph0.o
   BYPRODUCTS ${OUTPUT_DIR}/subgraph0_linalg.mlir
+             ${OUTPUT_DIR}/subgraph0_frontend.mlir
              ${OUTPUT_DIR}/subgraph0_bufferized.mlir
              ${OUTPUT_DIR}/subgraph0_gemmini.mlir
              ${OUTPUT_DIR}/subgraph0_loops.mlir
@@ -89,9 +91,15 @@ add_custom_command(
              ${OUTPUT_DIR}/subgraph0_llvm.mlir
              ${OUTPUT_DIR}/subgraph0.ll
   COMMAND ${COMPILER_BUILD}/bin/buddy-opt ${OUTPUT_DIR}/subgraph0.mlir
+            --load-dialect-plugin=${GENERIC_COMPILER}
             -pass-pipeline "builtin.module(func.func(tosa-to-linalg-named, tosa-to-linalg, tosa-to-tensor, tosa-to-arith))"
             -o ${OUTPUT_DIR}/subgraph0_linalg.mlir
   COMMAND ${COMPILER_BUILD}/bin/buddy-opt ${OUTPUT_DIR}/subgraph0_linalg.mlir
+            --load-dialect-plugin=${GENERIC_COMPILER}
+            --load-pass-plugin=${GENERIC_COMPILER}
+            -lower-frontend-fake-op
+            -o ${OUTPUT_DIR}/subgraph0_frontend.mlir
+  COMMAND ${COMPILER_BUILD}/bin/buddy-opt ${OUTPUT_DIR}/subgraph0_frontend.mlir
             -eliminate-empty-tensors
             -convert-elementwise-to-linalg
             -convert-tensor-to-linalg
@@ -127,6 +135,7 @@ add_custom_command(
             --buddy-to-llvmir -o ${OUTPUT_DIR}/subgraph0.ll
   COMMAND ${COMPILER_BUILD}/bin/buddy-llc ${OUTPUT_DIR}/subgraph0.ll -filetype=obj -relocation-model=pic -mtriple=riscv64 -O2 -mattr=+m,+d,+xgemmini -float-abi=hard -o subgraph0.o
   DEPENDS ${OUTPUT_DIR}/subgraph0.mlir
+          ${GENERIC_COMPILER}
   COMMENT "Building subgraph0.o"
   VERBATIM
 )
@@ -149,7 +158,7 @@ target_include_directories(alexnet-gemmini-runner
 )
 target_link_libraries(alexnet-gemmini-runner
   PRIVATE alexnet-gemmini-model
-          gemmini-runtime
+          gemmini-linux-runtime
           model_image
 )
 
@@ -243,15 +252,39 @@ add_custom_command(
 add_custom_target(alexnet-model-baremetal DEPENDS ${BAREMETAL_ELF})
 add_dependencies(alexnet-model-build alexnet-model-baremetal)
 
-file(WRITE ${OUTPUT_DIR}/run.args "--model\nalexnet.rax\n--input\ninputs.data\n--reference\nreference.data\n")
+math(
+  EXPR
+  MODEL_BASE
+  "${DESIGN_DEVICE_DDR_BASE} + ${DESIGN_DEVICE_DDR_BYTES} - ${DESIGN_DEVICE_DDR_MODEL}"
+  OUTPUT_FORMAT HEXADECIMAL
+)
+configure_file(linux.rhal.mlir.in ${OUTPUT_DIR}/linux.rhal.mlir @ONLY)
+add_custom_command(
+  OUTPUT ${OUTPUT_DIR}/linux.rax
+  COMMAND ${COMPILER_BUILD}/bin/rax-pack ${OUTPUT_DIR}/linux.rhal.mlir
+          --embed-payload
+          -o ${OUTPUT_DIR}/linux.rax
+  DEPENDS ${OUTPUT_DIR}/linux.rhal.mlir
+          ${OUTPUT_DIR}/Labels.txt
+          ${COMPILER_BUILD}/bin/rax-pack
+          alexnet-gemmini-runner
+  VERBATIM
+)
+file(WRITE ${OUTPUT_DIR}/run.args "--model\nlinux.rax\n--input\ninputs.data\n--reference\nreference.data\n")
 set(MODEL_IMAGE "${DESIGN_OUTPUT}/models/alexnet/model.img")
 add_custom_command(
   OUTPUT ${MODEL_IMAGE}
   COMMAND ${CMAKE_COMMAND} -E make_directory "${DESIGN_OUTPUT}/models/alexnet"
-  COMMAND ${CMAKE_BINARY_DIR}/model-pack ${MODEL_IMAGE} ${OUTPUT_DIR} alexnet.rax inputs.data reference.data
+  COMMAND ${CMAKE_BINARY_DIR}/model-pack ${MODEL_IMAGE} ${OUTPUT_DIR} linux.rax inputs.data reference.data
             --mapped run.args
+            --mapped arg0.data
+            --mapped arg1.data
+            --mapped arg2.data
   DEPENDS model-pack-tool
-          ${OUTPUT_DIR}/alexnet.rax
+          ${OUTPUT_DIR}/linux.rax
+          ${OUTPUT_DIR}/arg0.data
+          ${OUTPUT_DIR}/arg1.data
+          ${OUTPUT_DIR}/arg2.data
           ${OUTPUT_DIR}/inputs.data
           ${OUTPUT_DIR}/reference.data
           ${OUTPUT_DIR}/run.args

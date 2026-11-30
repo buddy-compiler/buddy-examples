@@ -26,6 +26,7 @@ add_custom_command(
   DEPENDS ${COMPILER_FRONTEND_SOURCES}
           ${OUTPUT_DIR}/libmagia-gemm.so
           ${CMAKE_CURRENT_SOURCE_DIR}/buddy-pytorch-importer.py
+          trace/trace.toml
           ${CMAKE_CURRENT_SOURCE_DIR}/frontend/weights.py
           ${CMAKE_CURRENT_SOURCE_DIR}/cache.py
           ${MODEL_DIR}/qwen3-0-6b/model.py
@@ -72,13 +73,20 @@ add_custom_command(
 add_custom_command(
   OUTPUT ${OUTPUT_DIR}/subgraph0_llvm.mlir
   BYPRODUCTS ${OUTPUT_DIR}/subgraph0_linalg.mlir
+             ${OUTPUT_DIR}/subgraph0_frontend.mlir
              ${OUTPUT_DIR}/subgraph0_bufferized.mlir
              ${OUTPUT_DIR}/subgraph0_magia.mlir
              ${OUTPUT_DIR}/subgraph0_lowered.mlir
   COMMAND ${COMPILER_BUILD}/bin/buddy-opt ${OUTPUT_DIR}/subgraph0.mlir
+            --load-dialect-plugin=${GENERIC_COMPILER}
             -pass-pipeline "builtin.module(func.func(tosa-to-linalg-named,tosa-to-linalg,tosa-to-tensor,tosa-to-arith))"
             -o ${OUTPUT_DIR}/subgraph0_linalg.mlir
   COMMAND ${COMPILER_BUILD}/bin/buddy-opt ${OUTPUT_DIR}/subgraph0_linalg.mlir
+            --load-dialect-plugin=${GENERIC_COMPILER}
+            --load-pass-plugin=${GENERIC_COMPILER}
+            -lower-frontend-fake-op
+            -o ${OUTPUT_DIR}/subgraph0_frontend.mlir
+  COMMAND ${COMPILER_BUILD}/bin/buddy-opt ${OUTPUT_DIR}/subgraph0_frontend.mlir
             -convert-elementwise-to-linalg
             -one-shot-bufferize=bufferize-function-boundaries
             -ownership-based-buffer-deallocation
@@ -110,6 +118,7 @@ add_custom_command(
             -o ${OUTPUT_DIR}/subgraph0_llvm.mlir
   DEPENDS ${OUTPUT_DIR}/subgraph0.mlir
           ${COMPILER_BUILD}/bin/buddy-opt
+          ${GENERIC_COMPILER}
   COMMENT "Lowering the qwen3-0-6b graph for magia"
   VERBATIM
 )
@@ -130,7 +139,7 @@ add_custom_command(
   # code generator's loop passes read it.
   COMMAND ${LLVM_OPT} ${OUTPUT_DIR}/subgraph0.ll "-passes=default<O2>" -S -o ${OUTPUT_DIR}/subgraph0_opt.ll
   COMMAND ${COMPILER_BUILD}/bin/buddy-llc ${OUTPUT_DIR}/subgraph0_opt.ll -filetype=obj -relocation-model=pic -O2 -o ${OUTPUT_DIR}/check-subgraph0.o
-  COMMAND ${TOOLCHAIN}/bin/g++ -std=c++20 -O2 ${CMAKE_CURRENT_SOURCE_DIR}/check.cpp ${OUTPUT_DIR}/check-forward.o ${OUTPUT_DIR}/check-subgraph0.o ${OUTPUT_DIR}/libmagia-gemm.so -Wl,-rpath,${OUTPUT_DIR} -L${BUDDY_SOURCE}/llvm/build/lib -Wl,-rpath,${BUDDY_SOURCE}/llvm/build/lib -lmlir_c_runner_utils -lmlir_runner_utils -lm -o ${OUTPUT_DIR}/qwen3-0-6b-magia-check
+  COMMAND ${TOOLCHAIN}/bin/g++ -std=c++20 -O2 -I${RUNTIME_DIR}/trace -I${BUDDY_SOURCE}/llvm/mlir/include/mlir/ExecutionEngine ${CMAKE_CURRENT_SOURCE_DIR}/check.cpp ${LIB_DIR}/CRunnerUtils.cpp ${LIB_DIR}/native_trace.cpp ${RUNTIME_DIR}/trace/trace.cpp ${RUNTIME_DIR}/trace/cycle_file.cpp ${OUTPUT_DIR}/check-forward.o ${OUTPUT_DIR}/check-subgraph0.o ${OUTPUT_DIR}/libmagia-gemm.so -Wl,-rpath,${OUTPUT_DIR} -L${BUDDY_SOURCE}/llvm/build/lib -Wl,-rpath,${BUDDY_SOURCE}/llvm/build/lib -lmlir_c_runner_utils -lmlir_runner_utils -lm -o ${OUTPUT_DIR}/qwen3-0-6b-magia-check
   DEPENDS ${OUTPUT_DIR}/forward_llvm.mlir
           ${OUTPUT_DIR}/subgraph0_llvm.mlir
           ${CMAKE_CURRENT_SOURCE_DIR}/check.cpp
@@ -187,7 +196,7 @@ add_custom_command(
   COMMAND ${TOOLCHAIN}/bin/riscv64-unknown-elf-g++ -std=c++26 -O2 -march=rv64gc -mabi=lp64d -mcmodel=medany -msmall-data-limit=0 -mno-relax -fno-exceptions -fno-rtti -I${LIB_DIR}
             --embed-dir=${OUTPUT_DIR} -DMODEL_BASE=${MODEL_BASE}ULL -c ${CMAKE_CURRENT_SOURCE_DIR}/checked.cpp -o checked.o
   COMMAND ${TOOLCHAIN}/bin/riscv64-unknown-elf-g++ -std=c++17 -O2 -march=rv64gc -mabi=lp64d -mcmodel=medany -msmall-data-limit=0 -mno-relax -fno-exceptions -fno-rtti -fno-builtin -I${BUDDY_SOURCE}/llvm/mlir/include/mlir/ExecutionEngine -c ${RUNTIME_DIR}/services/mlir.cpp -o mlir-baremetal.o
-  COMMAND ${ELF_CC} -O2 -static -march=rv64gc -mabi=lp64d -mcmodel=medany -msmall-data-limit=0 -mno-relax -specs=nano.specs -specs=nosys.specs -nostartfiles -Wl,-T,${DESIGN_DEVICE_STACK}/device.ld ${DESIGN_DEFINES} ${BOOT_DIR}/start.S ${BOOT_DIR}/syscalls.c baremetal.o checked.o mlir-baremetal.o forward.o subgraph0.o ${DESIGN_HART_BUILD_magia}/gemm.o ${DESIGN_HART_BUILD_magia}/mesh.o -lstdc++ -lm -o ${BAREMETAL_ELF}
+  COMMAND ${ELF_CC} -O2 -static -march=rv64gc -mabi=lp64d -mcmodel=medany -msmall-data-limit=0 -mno-relax -specs=nano.specs -specs=nosys.specs -nostartfiles -Wl,-T,${DESIGN_DEVICE_STACK}/device.ld ${DESIGN_DEFINES} -I${RUNTIME_DIR}/services -I${STACK_ROOT}/kernel/include ${BOOT_DIR}/start.S ${BOOT_DIR}/syscalls.c ${STACK_ROOT}/kernel/src/location.c ${RUNTIME_DIR}/trace/baremetal.c baremetal.o checked.o mlir-baremetal.o forward.o subgraph0.o ${DESIGN_HART_BUILD_magia}/gemm.o ${DESIGN_HART_BUILD_magia}/mesh.o -lstdc++ -lm -o ${BAREMETAL_ELF}
   DEPENDS forward.o
           subgraph0.o
           checked.h
@@ -244,7 +253,7 @@ add_custom_command(
   COMMAND ${TOOLCHAIN}/bin/riscv64-unknown-elf-g++ -std=c++26 -O2 -march=rv64gc -mabi=lp64d -mcmodel=medany -msmall-data-limit=0 -mno-relax -fno-exceptions -fno-rtti -I${LIB_DIR}
             --embed-dir=${OUTPUT_DIR} -DMODEL_BASE=${MODEL_BASE}ULL -c ${CMAKE_CURRENT_SOURCE_DIR}/dataset.cpp -o dataset.o
   COMMAND ${TOOLCHAIN}/bin/riscv64-unknown-elf-g++ -std=c++17 -O2 -march=rv64gc -mabi=lp64d -mcmodel=medany -msmall-data-limit=0 -mno-relax -fno-exceptions -fno-rtti -fno-builtin -I${BUDDY_SOURCE}/llvm/mlir/include/mlir/ExecutionEngine -c ${RUNTIME_DIR}/services/mlir.cpp -o mlir-dataset.o
-  COMMAND ${ELF_CC} -O2 -static -march=rv64gc -mabi=lp64d -mcmodel=medany -msmall-data-limit=0 -mno-relax -specs=nano.specs -specs=nosys.specs -nostartfiles -Wl,-T,${DESIGN_DEVICE_STACK}/device.ld ${DESIGN_DEFINES} ${BOOT_DIR}/start.S ${BOOT_DIR}/syscalls.c dataset.o mlir-dataset.o forward.o subgraph0.o ${DESIGN_HART_BUILD_magia}/gemm.o ${DESIGN_HART_BUILD_magia}/mesh.o -lstdc++ -lm -o ${DATASET_ELF}
+  COMMAND ${ELF_CC} -O2 -static -march=rv64gc -mabi=lp64d -mcmodel=medany -msmall-data-limit=0 -mno-relax -specs=nano.specs -specs=nosys.specs -nostartfiles -Wl,-T,${DESIGN_DEVICE_STACK}/device.ld ${DESIGN_DEFINES} -I${RUNTIME_DIR}/services -I${STACK_ROOT}/kernel/include ${BOOT_DIR}/start.S ${BOOT_DIR}/syscalls.c ${STACK_ROOT}/kernel/src/location.c ${RUNTIME_DIR}/trace/baremetal.c dataset.o mlir-dataset.o forward.o subgraph0.o ${DESIGN_HART_BUILD_magia}/gemm.o ${DESIGN_HART_BUILD_magia}/mesh.o -lstdc++ -lm -o ${DATASET_ELF}
   DEPENDS forward.o
           subgraph0.o
           ${CMAKE_CURRENT_SOURCE_DIR}/dataset.cpp

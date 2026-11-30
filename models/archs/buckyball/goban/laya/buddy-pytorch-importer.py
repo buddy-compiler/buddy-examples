@@ -9,6 +9,7 @@ import torch
 from torch.nn.attention import SDPBackend, sdpa_kernel
 from torch._inductor.decomposition import decompositions
 
+from buddy.compiler.trace import TraceConfig, load_trace_config
 from buddy.compiler.frontend import DynamoCompiler
 from buddy.compiler.graph import GraphDriver
 from buddy.compiler.graph.transform import simply_fuse
@@ -35,7 +36,7 @@ smooth_inputs(model, calibration["smooth"])
 compiler = DynamoCompiler(
     primary_registry={**tosa.ops_registry, **quant.ops_registry},
     aot_autograd_decomposition=decompositions,
-    trace=None,
+    trace=TraceConfig(load_trace_config(model_dir / "trace/trace.toml")),
 )
 # The attention of the head runs as its math: its two products are matrix
 # products of the graph, like those of the encoder.

@@ -6,6 +6,7 @@ import json
 
 import torch
 
+from buddy.compiler.trace import TraceConfig, load_trace_config
 from buddy.compiler.frontend import DynamoCompiler
 from buddy.compiler.graph import GraphDriver
 from buddy.compiler.graph.transform import simply_fuse
@@ -28,7 +29,7 @@ compiler = DynamoCompiler(
     # Gemmini has no conversion hardware: the CPU converts between FP32 and
     # the INT8 codes.
     primary_registry={**tosa.ops_registry, **quant.ref_registry},
-    trace=None,
+    trace=TraceConfig(load_trace_config(model_dir / "trace/trace.toml")),
 )
 
 with torch.no_grad():

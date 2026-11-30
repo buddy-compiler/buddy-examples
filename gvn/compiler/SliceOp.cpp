@@ -14,14 +14,16 @@
 // computes the first tile of the operation only: its parallel loops cut into
 // P (TilingInterface), the one cutting the most operand bytes (or the loop
 // first=l, its size possibly dynamic) first down to one iteration, then the
-// next; the operands extracted from their whole values.
+// next; the operands extracted from their whole values. With even=a,b,..
+// those loops (static) are cut first, each into the same count c, the least
+// with c^n >= P, so that a convolution's tile of an image stays square.
 //
 // The layout file lists the operands read from gvn_in (their linalg value,
 // `line:column` in the linalg input or arg:<n> for an argument of the graph,
 // their slot and type), the output (the value of check k, or its first
-// tile) and the tiles: the parts
-// and the loops cut in order, by the dimension of the value each is and its
-// extent (-1 when dynamic).
+// tile) and the tiles: the parts, the loops cut evenly (even, the leading
+// ones of the list) and the loops cut in order, by the dimension of the
+// value each is and its extent (-1 when dynamic).
 //
 //===----------------------------------------------------------------------===//
 
@@ -109,6 +111,9 @@ public:
       llvm::cl::desc("The loop cut first (-1: the one that cuts the most "
                      "operand bytes)"),
       llvm::cl::init(-1)};
+  ListOption<int64_t> even{
+      *this, "even",
+      llvm::cl::desc("Loops cut first, each into the same count")};
 
   void runOnOperation() override {
     ModuleOp module = getOperation();
@@ -181,7 +186,8 @@ public:
     }
     Operation *computed = builder.clone(*op, mapping);
     Value result = computed->getResult(0);
-    llvm::json::Object tiles{{"parts", parts.getValue()}};
+    llvm::json::Object tiles{{"parts", parts.getValue()},
+                             {"even", int64_t(even.size())}};
     auto structured = cast<linalg::LinalgOp>(computed);
     SmallVector<int64_t> extents = structured.getStaticLoopRanges();
     SmallVector<utils::IteratorType> iterators =
@@ -207,10 +213,21 @@ public:
       }
       ranked.push_back({bytes, l});
     }
+    auto order = [&](int64_t l) {
+      auto at = llvm::find(even, l);
+      return at != even.end() ? at - even.begin()
+                              : int64_t(even.size()) + (l != first);
+    };
     llvm::stable_sort(ranked, [&](auto a, auto b) {
-      return (a.second == first) != (b.second == first) ? a.second == first
-                                                        : a.first > b.first;
+      return order(a.second) != order(b.second)
+                 ? order(a.second) < order(b.second)
+                 : a.first > b.first;
     });
+    for (int64_t l : even)
+      if (!llvm::is_contained(llvm::make_second_range(ranked), l) ||
+          ShapedType::isDynamic(extents[l]))
+        llvm::report_fatal_error(
+            "gvn-slice-op: an even loop is not a static parallel loop");
     AffineMap map = structured.getIndexingMapMatchingResult(
         cast<OpResult>(computed->getResult(0)));
     // The loops cut, by the dimension of the value each is (its extent, -1
@@ -233,8 +250,25 @@ public:
       SmallVector<OpFoldResult> sizes =
           llvm::map_to_vector(structured.createLoopRanges(builder, loc),
                               [](Range range) { return range.size; });
-      Value left = arith::ConstantIndexOp::create(builder, loc, parts);
-      for (auto [bytes, l] : ranked) {
+      // The even loops' count: the least c with c^n >= parts.
+      auto power = [&](int64_t c) {
+        int64_t p = 1;
+        for (size_t i = 0; i < even.size(); ++i)
+          p *= c;
+        return p;
+      };
+      int64_t count = 1;
+      while (!even.empty() && power(count) < parts)
+        ++count;
+      int64_t evenTiles = 1;
+      for (int64_t l : even) {
+        int64_t cut = std::min(count, extents[l]);
+        sizes[l] = builder.getIndexAttr((extents[l] + cut - 1) / cut);
+        evenTiles *= cut;
+      }
+      Value left = arith::ConstantIndexOp::create(
+          builder, loc, (parts + evenTiles - 1) / evenTiles);
+      for (auto [bytes, l] : llvm::drop_begin(ranked, even.size())) {
         Value extent = getValueOrCreateConstantIndexOp(builder, loc, sizes[l]);
         Value cut = builder.createOrFold<arith::MinUIOp>(loc, left, extent);
         sizes[l] = builder.createOrFold<arith::CeilDivUIOp>(loc, extent, cut);

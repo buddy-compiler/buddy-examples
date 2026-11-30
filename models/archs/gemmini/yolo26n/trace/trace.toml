@@ -1,2 +1,741 @@
-[trace]
-node = []
+[[trace.node]]
+node = "convolution"
+id = 0
+tag = "convolution"
+cycle = true
+tensor = false
+
+[[trace.node]]
+node = "convolution_1"
+id = 1
+tag = "convolution_1"
+cycle = true
+tensor = false
+
+[[trace.node]]
+node = "convolution_2"
+id = 2
+tag = "convolution_2"
+cycle = true
+tensor = false
+
+[[trace.node]]
+node = "convolution_3"
+id = 3
+tag = "convolution_3"
+cycle = true
+tensor = false
+
+[[trace.node]]
+node = "convolution_4"
+id = 4
+tag = "convolution_4"
+cycle = true
+tensor = false
+
+[[trace.node]]
+node = "convolution_5"
+id = 5
+tag = "convolution_5"
+cycle = true
+tensor = false
+
+[[trace.node]]
+node = "convolution_6"
+id = 6
+tag = "convolution_6"
+cycle = true
+tensor = false
+
+[[trace.node]]
+node = "convolution_7"
+id = 7
+tag = "convolution_7"
+cycle = true
+tensor = false
+
+[[trace.node]]
+node = "convolution_8"
+id = 8
+tag = "convolution_8"
+cycle = true
+tensor = false
+
+[[trace.node]]
+node = "convolution_9"
+id = 9
+tag = "convolution_9"
+cycle = true
+tensor = false
+
+[[trace.node]]
+node = "convolution_10"
+id = 10
+tag = "convolution_10"
+cycle = true
+tensor = false
+
+[[trace.node]]
+node = "convolution_11"
+id = 11
+tag = "convolution_11"
+cycle = true
+tensor = false
+
+[[trace.node]]
+node = "convolution_12"
+id = 12
+tag = "convolution_12"
+cycle = true
+tensor = false
+
+[[trace.node]]
+node = "convolution_13"
+id = 13
+tag = "convolution_13"
+cycle = true
+tensor = false
+
+[[trace.node]]
+node = "convolution_14"
+id = 14
+tag = "convolution_14"
+cycle = true
+tensor = false
+
+[[trace.node]]
+node = "convolution_15"
+id = 15
+tag = "convolution_15"
+cycle = true
+tensor = false
+
+[[trace.node]]
+node = "convolution_16"
+id = 16
+tag = "convolution_16"
+cycle = true
+tensor = false
+
+[[trace.node]]
+node = "convolution_17"
+id = 17
+tag = "convolution_17"
+cycle = true
+tensor = false
+
+[[trace.node]]
+node = "convolution_18"
+id = 18
+tag = "convolution_18"
+cycle = true
+tensor = false
+
+[[trace.node]]
+node = "convolution_19"
+id = 19
+tag = "convolution_19"
+cycle = true
+tensor = false
+
+[[trace.node]]
+node = "convolution_20"
+id = 20
+tag = "convolution_20"
+cycle = true
+tensor = false
+
+[[trace.node]]
+node = "convolution_21"
+id = 21
+tag = "convolution_21"
+cycle = true
+tensor = false
+
+[[trace.node]]
+node = "convolution_22"
+id = 22
+tag = "convolution_22"
+cycle = true
+tensor = false
+
+[[trace.node]]
+node = "convolution_23"
+id = 23
+tag = "convolution_23"
+cycle = true
+tensor = false
+
+[[trace.node]]
+node = "convolution_24"
+id = 24
+tag = "convolution_24"
+cycle = true
+tensor = false
+
+[[trace.node]]
+node = "convolution_25"
+id = 25
+tag = "convolution_25"
+cycle = true
+tensor = false
+
+[[trace.node]]
+node = "convolution_26"
+id = 26
+tag = "convolution_26"
+cycle = true
+tensor = false
+
+[[trace.node]]
+node = "convolution_27"
+id = 27
+tag = "convolution_27"
+cycle = true
+tensor = false
+
+[[trace.node]]
+node = "convolution_28"
+id = 28
+tag = "convolution_28"
+cycle = true
+tensor = false
+
+[[trace.node]]
+node = "convolution_29"
+id = 29
+tag = "convolution_29"
+cycle = true
+tensor = false
+
+[[trace.node]]
+node = "convolution_30"
+id = 30
+tag = "convolution_30"
+cycle = true
+tensor = false
+
+[[trace.node]]
+node = "convolution_31"
+id = 31
+tag = "convolution_31"
+cycle = true
+tensor = false
+
+[[trace.node]]
+node = "convolution_32"
+id = 32
+tag = "convolution_32"
+cycle = true
+tensor = false
+
+[[trace.node]]
+node = "convolution_33"
+id = 33
+tag = "convolution_33"
+cycle = true
+tensor = false
+
+[[trace.node]]
+node = "convolution_34"
+id = 34
+tag = "convolution_34"
+cycle = true
+tensor = false
+
+[[trace.node]]
+node = "bmm"
+id = 35
+tag = "bmm"
+cycle = true
+tensor = false
+
+[[trace.node]]
+node = "bmm_1"
+id = 36
+tag = "bmm_1"
+cycle = true
+tensor = false
+
+[[trace.node]]
+node = "convolution_35"
+id = 37
+tag = "convolution_35"
+cycle = true
+tensor = false
+
+[[trace.node]]
+node = "convolution_36"
+id = 38
+tag = "convolution_36"
+cycle = true
+tensor = false
+
+[[trace.node]]
+node = "convolution_37"
+id = 39
+tag = "convolution_37"
+cycle = true
+tensor = false
+
+[[trace.node]]
+node = "convolution_38"
+id = 40
+tag = "convolution_38"
+cycle = true
+tensor = false
+
+[[trace.node]]
+node = "convolution_39"
+id = 41
+tag = "convolution_39"
+cycle = true
+tensor = false
+
+[[trace.node]]
+node = "convolution_40"
+id = 42
+tag = "convolution_40"
+cycle = true
+tensor = false
+
+[[trace.node]]
+node = "convolution_41"
+id = 43
+tag = "convolution_41"
+cycle = true
+tensor = false
+
+[[trace.node]]
+node = "convolution_42"
+id = 44
+tag = "convolution_42"
+cycle = true
+tensor = false
+
+[[trace.node]]
+node = "convolution_43"
+id = 45
+tag = "convolution_43"
+cycle = true
+tensor = false
+
+[[trace.node]]
+node = "convolution_44"
+id = 46
+tag = "convolution_44"
+cycle = true
+tensor = false
+
+[[trace.node]]
+node = "convolution_45"
+id = 47
+tag = "convolution_45"
+cycle = true
+tensor = false
+
+[[trace.node]]
+node = "convolution_46"
+id = 48
+tag = "convolution_46"
+cycle = true
+tensor = false
+
+[[trace.node]]
+node = "convolution_47"
+id = 49
+tag = "convolution_47"
+cycle = true
+tensor = false
+
+[[trace.node]]
+node = "convolution_48"
+id = 50
+tag = "convolution_48"
+cycle = true
+tensor = false
+
+[[trace.node]]
+node = "convolution_49"
+id = 51
+tag = "convolution_49"
+cycle = true
+tensor = false
+
+[[trace.node]]
+node = "convolution_50"
+id = 52
+tag = "convolution_50"
+cycle = true
+tensor = false
+
+[[trace.node]]
+node = "convolution_51"
+id = 53
+tag = "convolution_51"
+cycle = true
+tensor = false
+
+[[trace.node]]
+node = "convolution_52"
+id = 54
+tag = "convolution_52"
+cycle = true
+tensor = false
+
+[[trace.node]]
+node = "convolution_53"
+id = 55
+tag = "convolution_53"
+cycle = true
+tensor = false
+
+[[trace.node]]
+node = "convolution_54"
+id = 56
+tag = "convolution_54"
+cycle = true
+tensor = false
+
+[[trace.node]]
+node = "convolution_55"
+id = 57
+tag = "convolution_55"
+cycle = true
+tensor = false
+
+[[trace.node]]
+node = "convolution_56"
+id = 58
+tag = "convolution_56"
+cycle = true
+tensor = false
+
+[[trace.node]]
+node = "convolution_57"
+id = 59
+tag = "convolution_57"
+cycle = true
+tensor = false
+
+[[trace.node]]
+node = "convolution_58"
+id = 60
+tag = "convolution_58"
+cycle = true
+tensor = false
+
+[[trace.node]]
+node = "convolution_59"
+id = 61
+tag = "convolution_59"
+cycle = true
+tensor = false
+
+[[trace.node]]
+node = "convolution_60"
+id = 62
+tag = "convolution_60"
+cycle = true
+tensor = false
+
+[[trace.node]]
+node = "convolution_61"
+id = 63
+tag = "convolution_61"
+cycle = true
+tensor = false
+
+[[trace.node]]
+node = "convolution_62"
+id = 64
+tag = "convolution_62"
+cycle = true
+tensor = false
+
+[[trace.node]]
+node = "convolution_63"
+id = 65
+tag = "convolution_63"
+cycle = true
+tensor = false
+
+[[trace.node]]
+node = "convolution_64"
+id = 66
+tag = "convolution_64"
+cycle = true
+tensor = false
+
+[[trace.node]]
+node = "convolution_65"
+id = 67
+tag = "convolution_65"
+cycle = true
+tensor = false
+
+[[trace.node]]
+node = "convolution_66"
+id = 68
+tag = "convolution_66"
+cycle = true
+tensor = false
+
+[[trace.node]]
+node = "convolution_67"
+id = 69
+tag = "convolution_67"
+cycle = true
+tensor = false
+
+[[trace.node]]
+node = "convolution_68"
+id = 70
+tag = "convolution_68"
+cycle = true
+tensor = false
+
+[[trace.node]]
+node = "convolution_69"
+id = 71
+tag = "convolution_69"
+cycle = true
+tensor = false
+
+[[trace.node]]
+node = "convolution_70"
+id = 72
+tag = "convolution_70"
+cycle = true
+tensor = false
+
+[[trace.node]]
+node = "convolution_71"
+id = 73
+tag = "convolution_71"
+cycle = true
+tensor = false
+
+[[trace.node]]
+node = "convolution_72"
+id = 74
+tag = "convolution_72"
+cycle = true
+tensor = false
+
+[[trace.node]]
+node = "bmm_2"
+id = 75
+tag = "bmm_2"
+cycle = true
+tensor = false
+
+[[trace.node]]
+node = "bmm_3"
+id = 76
+tag = "bmm_3"
+cycle = true
+tensor = false
+
+[[trace.node]]
+node = "convolution_73"
+id = 77
+tag = "convolution_73"
+cycle = true
+tensor = false
+
+[[trace.node]]
+node = "convolution_74"
+id = 78
+tag = "convolution_74"
+cycle = true
+tensor = false
+
+[[trace.node]]
+node = "convolution_75"
+id = 79
+tag = "convolution_75"
+cycle = true
+tensor = false
+
+[[trace.node]]
+node = "convolution_76"
+id = 80
+tag = "convolution_76"
+cycle = true
+tensor = false
+
+[[trace.node]]
+node = "convolution_77"
+id = 81
+tag = "convolution_77"
+cycle = true
+tensor = false
+
+[[trace.node]]
+node = "convolution_102"
+id = 82
+tag = "convolution_102"
+cycle = true
+tensor = false
+
+[[trace.node]]
+node = "convolution_103"
+id = 83
+tag = "convolution_103"
+cycle = true
+tensor = false
+
+[[trace.node]]
+node = "convolution_104"
+id = 84
+tag = "convolution_104"
+cycle = true
+tensor = false
+
+[[trace.node]]
+node = "convolution_105"
+id = 85
+tag = "convolution_105"
+cycle = true
+tensor = false
+
+[[trace.node]]
+node = "convolution_106"
+id = 86
+tag = "convolution_106"
+cycle = true
+tensor = false
+
+[[trace.node]]
+node = "convolution_107"
+id = 87
+tag = "convolution_107"
+cycle = true
+tensor = false
+
+[[trace.node]]
+node = "convolution_108"
+id = 88
+tag = "convolution_108"
+cycle = true
+tensor = false
+
+[[trace.node]]
+node = "convolution_109"
+id = 89
+tag = "convolution_109"
+cycle = true
+tensor = false
+
+[[trace.node]]
+node = "convolution_110"
+id = 90
+tag = "convolution_110"
+cycle = true
+tensor = false
+
+[[trace.node]]
+node = "convolution_111"
+id = 91
+tag = "convolution_111"
+cycle = true
+tensor = false
+
+[[trace.node]]
+node = "convolution_112"
+id = 92
+tag = "convolution_112"
+cycle = true
+tensor = false
+
+[[trace.node]]
+node = "convolution_113"
+id = 93
+tag = "convolution_113"
+cycle = true
+tensor = false
+
+[[trace.node]]
+node = "convolution_114"
+id = 94
+tag = "convolution_114"
+cycle = true
+tensor = false
+
+[[trace.node]]
+node = "convolution_115"
+id = 95
+tag = "convolution_115"
+cycle = true
+tensor = false
+
+[[trace.node]]
+node = "convolution_116"
+id = 96
+tag = "convolution_116"
+cycle = true
+tensor = false
+
+[[trace.node]]
+node = "convolution_117"
+id = 97
+tag = "convolution_117"
+cycle = true
+tensor = false
+
+[[trace.node]]
+node = "convolution_118"
+id = 98
+tag = "convolution_118"
+cycle = true
+tensor = false
+
+[[trace.node]]
+node = "convolution_119"
+id = 99
+tag = "convolution_119"
+cycle = true
+tensor = false
+
+[[trace.node]]
+node = "convolution_120"
+id = 100
+tag = "convolution_120"
+cycle = true
+tensor = false
+
+[[trace.node]]
+node = "convolution_121"
+id = 101
+tag = "convolution_121"
+cycle = true
+tensor = false
+
+[[trace.node]]
+node = "convolution_122"
+id = 102
+tag = "convolution_122"
+cycle = true
+tensor = false
+
+[[trace.node]]
+node = "convolution_123"
+id = 103
+tag = "convolution_123"
+cycle = true
+tensor = false
+
+[[trace.node]]
+node = "convolution_124"
+id = 104
+tag = "convolution_124"
+cycle = true
+tensor = false
+
+[[trace.node]]
+node = "convolution_125"
+id = 105
+tag = "convolution_125"
+cycle = true
+tensor = false
