@@ -1,0 +1,410 @@
+--- a/Matrix-Game-4/game/racing/src/Physics.cpp
++++ b/Matrix-Game-4/game/racing/src/Physics.cpp
+@@ -66,7 +66,16 @@
+         if(!((ua>0&&ua<1000)||(ub>0&&ub<1000)))return;
+         collisionEvents.touch({a.GetID().GetIndexAndSequenceNumber(),b.GetID().GetIndexAndSequenceNumber(),manifold.mSubShapeID1.GetValue(),manifold.mSubShapeID2.GetValue()},ua,ub,(a.GetLinearVelocity()-b.GetLinearVelocity()).Length());
+     }
+-    void OnContactAdded(const JPH::Body& a,const JPH::Body& b,const JPH::ContactManifold& manifold,JPH::ContactSettings&)override{
++    static void wallResponse(const JPH::Body& a,const JPH::Body& b,const JPH::ContactManifold& m,JPH::ContactSettings& settings){
++        const auto car=[](const JPH::Body& body){const auto id=body.GetUserData();return id>0 && id<1000;};
++        const auto wall=[](const JPH::Body& body){return body.IsStatic() && body.GetUserData()==0;};
++        if(!((car(a)&&wall(b))||(car(b)&&wall(a))) || std::abs(m.mWorldSpaceNormal.GetY())>.55f)return;
++        const float approach=(a.GetLinearVelocity()-b.GetLinearVelocity()).Dot(m.mWorldSpaceNormal);
++        settings.mCombinedFriction=.32f; // Let glancing contact slide along the wall.
++        if(approach>2.f)settings.mCombinedRestitution=std::min(.23f,3.f/approach);
++    }
++    void OnContactAdded(const JPH::Body& a,const JPH::Body& b,const JPH::ContactManifold& manifold,JPH::ContactSettings& settings)override{
++        wallResponse(a,b,manifold,settings);
+         track(a,b,manifold);
+         const auto ua=a.GetUserData(),ub=b.GetUserData();
+         if((ua==1||ub==1)&&(a.GetLinearVelocity()-b.GetLinearVelocity()).Length()>2)++contacts;
+@@ -75,7 +84,7 @@
+             if(ub>=1000&&ub<1000+people.size()&&ua>0&&ua<1000)people[size_t(ub-1000)].fallen=true;
+         }
+     }
+-    void OnContactPersisted(const JPH::Body& a,const JPH::Body& b,const JPH::ContactManifold& m,JPH::ContactSettings&)override{track(a,b,m);}
++    void OnContactPersisted(const JPH::Body& a,const JPH::Body& b,const JPH::ContactManifold& m,JPH::ContactSettings& settings)override{wallResponse(a,b,m,settings);track(a,b,m);}
+     void OnContactRemoved(const JPH::SubShapeIDPair& p)override{
+         collisionEvents.remove({p.GetBody1ID().GetIndexAndSequenceNumber(),p.GetBody2ID().GetIndexAndSequenceNumber(),p.GetSubShapeID1().GetValue(),p.GetSubShapeID2().GetValue()});
+     }
+@@ -86,11 +95,29 @@
+     JPH::BodyCreationSettings settings(new JPH::BoxShape(jv(extent),std::min(.02f,std::min({extent.x,extent.y,extent.z})*.2f)),jv(p),JPH::Quat::sRotation(JPH::Vec3::sAxisY(),yaw),JPH::EMotionType::Static,0);
+     settings.mFriction=.95f;settings.mUserData=ground?GroundSurface:0;impl->system.GetBodyInterface().CreateAndAddBody(settings,JPH::EActivation::DontActivate);
+ }
++uint32_t Physics::addLightProp(const MeshData& mesh,V3 center,float mass){
++    JPH::Array<JPH::Vec3> points;
++    for(const auto v:mesh.vertices)points.push_back(jv(v));
++    auto shape=JPH::ConvexHullShapeSettings(points).Create();
++    if(shape.HasError())throw std::runtime_error(shape.GetError().c_str());
++    JPH::BodyCreationSettings settings(shape.Get(),jv(center),JPH::Quat::sIdentity(),JPH::EMotionType::Dynamic,1);
++    settings.mOverrideMassProperties=JPH::EOverrideMassProperties::CalculateInertia;
++    settings.mMassPropertiesOverride.mMass=mass; settings.mFriction=.65f;
++    settings.mRestitution=.05f; settings.mAngularDamping=.35f;
++    settings.mUserData=0x100000000ULL;
++    const auto id=impl->system.GetBodyInterface().CreateAndAddBody(settings,JPH::EActivation::DontActivate);
++    if(id.IsInvalid())throw std::runtime_error("Light prop allocation failed");
++    return id.GetIndexAndSequenceNumber();
++}
++Matrix Physics::propPose(uint32_t body)const{
++    return matrix(impl->system.GetBodyInterface().GetWorldTransform(JPH::BodyID(body)));
++}
+ void Physics::addStaticMesh(const MeshData& mesh,const Matrix& model,bool ground,bool bridge){
+     std::vector<JPH::Vec3> points;points.reserve(mesh.vertices.size());
+     for(V3 v:mesh.vertices){const V3 p=transformPoint(v,model);points.emplace_back(p.x,p.y,p.z);}
+     JPH::TriangleList triangles;triangles.reserve(mesh.indices.size()/3);
+     for(size_t i=0;i<mesh.indices.size();i+=3){auto a=points[mesh.indices[i]],b=points[mesh.indices[i+1]],c=points[mesh.indices[i+2]];if((b-a).Cross(c-a).LengthSq()>1e-10f)triangles.emplace_back(a,b,c);}
++    if(triangles.empty())return; // Chunk consisted entirely of released street props.
+     JPH::MeshShapeSettings shape(triangles);auto result=shape.Create();if(result.HasError())throw std::runtime_error(result.GetError().c_str());
+     JPH::BodyCreationSettings settings(result.Get(),JPH::RVec3::sZero(),JPH::Quat::sIdentity(),JPH::EMotionType::Static,0);
+     settings.mFriction=.8f;settings.mUserData=bridge?BridgeSurface:ground?GroundSurface:0;impl->system.GetBodyInterface().CreateAndAddBody(settings,JPH::EActivation::DontActivate);
+@@ -143,9 +170,13 @@
+     auto id=impl->system.GetBodyInterface().CreateAndAddBody(settings,JPH::EActivation::Activate);
+     impl->people.push_back({id,false});return impl->people.size()-1;
+ }
+-void Physics::drive(size_t index,Input in,bool steeringSpeedLimit,float forwardLimitKmh){
++void Physics::drive(size_t index,Input in,bool steeringSpeedLimit,float forwardLimitKmh,bool coastAssist){
+     auto& v=impl->vehicles.at(index);auto& bi=impl->system.GetBodyInterface();
+     float speed=(bi.GetRotation(v.body).Conjugated()*bi.GetLinearVelocity(v.body)).GetZ();
++    // A small wheel torque models lift-off drag in either direction. The
++    // driver command stays neutral; active braking and NPC driving are separate.
++    if(coastAssist && std::abs(in.throttle)<.001f && in.brake==0 && in.handbrake==0)
++        in.brake=.045f+.001f*std::min(std::abs(speed),20.f);
+     if(in.throttle*speed<-.4f){in.throttle=0;in.brake=1;}
+     if(forwardLimitKmh>0&&in.throttle>0)
+         in.throttle*=std::clamp((forwardLimitKmh-speed*3.6f)/5.f,0.f,1.f);
+--- a/Matrix-Game-4/game/racing/src/Physics.h
++++ b/Matrix-Game-4/game/racing/src/Physics.h
+@@ -23,11 +23,13 @@
+ public:
+     Physics();~Physics();
+     void addBox(V3 center,V3 halfExtent,float yaw=0,bool ground=false);
++    uint32_t addLightProp(const MeshData& mesh,V3 center,float mass);
++    Matrix propPose(uint32_t body) const;
+     void addStaticMesh(const MeshData& mesh,const Matrix& matrix,bool ground=false,bool bridge=false);
+     size_t addCar(const CarModel& model,const MeshData& body,V3 pos,float heading,float longitudinalImpulseScale=10);
+     size_t addPedestrian(V3 pos);
+     // A positive forward limit tapers throttle over the last 5 km/h; zero keeps legacy behavior.
+-    void drive(size_t index,Input input,bool steeringSpeedLimit=true,float forwardLimitKmh=0);
++    void drive(size_t index,Input input,bool steeringSpeedLimit=true,float forwardLimitKmh=0,bool coastAssist=false);
+     void setCarLateralGrip(size_t index,float front,float rear);
+     void setCarFrontDrive(size_t index,float frontShare);
+     void setCarDetail(size_t index,float distance);
+--- a/Matrix-Game-4/game/racing/src/World.cpp
++++ b/Matrix-Game-4/game/racing/src/World.cpp
+@@ -1,6 +1,7 @@
+ #include "World.h"
+ #include "Renderer.h"
+ #include <limits>
++#include <nlohmann/json.hpp>
+ 
+ namespace {
+ const Color CarColor=rgb(79,116,140),WheelColor=rgb(129,130,128);
+@@ -8,6 +9,19 @@
+ constexpr uint32_t AsphaltPacked=0xff848684u,SidewalkPacked=0xffa9adacu;
+ uint32_t randomStep(uint32_t& state){state^=state<<13;state^=state>>17;state^=state<<5;return state;}
+ float flatDistance(V3 a,V3 b){V3 d=a-b;d.y=0;return d.length();}
++// The browser's chase camera uses 864x480 and draws pedestrian parts out to 220 m.
++bool inRacingView(const Camera& camera,V3 person){
++    constexpr float margin=2.f;
++    const V3 delta=person-camera.eye;
++    if(delta.length()>220.f+margin)return false;
++    const V3 forward=(camera.target-camera.eye).normalized();
++    const V3 right=cross({0,1,0},forward).normalized(),up=cross(forward,right);
++    const float depth=dot(delta,forward);
++    const float tx=std::tan(camera.horizontalFov*Pi/360.f);
++    return depth>=-margin
++        && std::abs(dot(delta,right))<=std::max(0.f,depth)*tx+margin
++        && std::abs(dot(delta,up))<=std::max(0.f,depth)*tx*(480.f/864.f)+margin;
++}
+ MeshData cube(){
+     MeshData m;m.vertices={{-.5f,-.5f,-.5f},{.5f,-.5f,-.5f},{.5f,-.5f,.5f},{-.5f,-.5f,.5f},{-.5f,.5f,-.5f},{.5f,.5f,-.5f},{.5f,.5f,.5f},{-.5f,.5f,.5f}};
+     const uint32_t faces[][4]={{0,3,2,1},{4,5,6,7},{0,1,5,4},{1,2,6,5},{2,3,7,6},{3,0,4,7}};
+@@ -65,9 +79,25 @@
+     sourceObjectCount=r.read<uint32_t>();originalBuildings=r.read<uint32_t>();originalDecks=r.read<uint32_t>();
+     if(chunks>20000||routes<10||routes>60000||parked>30000||roads>30000)throw std::runtime_error("Invalid Small City counts");
+     cityMin={1e9f,1e9f,1e9f};cityMax={-1e9f,-1e9f,-1e9f};
++    nlohmann::json propIndex;
++    std::ifstream propFile(path.parent_path()/"local-light-props.json");
++    if(propFile){
++        propFile >> propIndex;
++        if(propIndex.at("map_crc").get<uint32_t>()!=assetCrc32(path))
++            throw std::runtime_error("Movable props do not match the city asset");
++    }
+     for(uint32_t i=0;i<chunks;++i){
+         V3 center=r.read<V3>();float radius=r.read<float>(),range=r.read<float>(),surface=r.read<float>();auto flags=r.read<uint32_t>();auto m=readMesh(r,true);
+         for(auto p:m.vertices){cityMin.x=std::min(cityMin.x,p.x);cityMin.y=std::min(cityMin.y,p.y);cityMin.z=std::min(cityMin.z,p.z);cityMax.x=std::max(cityMax.x,p.x);cityMax.y=std::max(cityMax.y,p.y);cityMax.z=std::max(cityMax.z,p.z);}
++        // Keep original triangle numbering for the unmodified caption sidecar.
++        if(!propIndex.is_null()){
++            const auto& removed=propIndex.at("remove");
++            auto it=removed.find(std::to_string(i));
++            if(it!=removed.end())for(const size_t face:*it){
++                const auto at=3*face;
++                m.indices.at(at+1)=m.indices.at(at+2)=m.indices.at(at);
++            }
++        }
+         if(flags&2)physics.addStaticMesh(m,transform({0,0,0}),bool(flags&4),bool(flags&16));
+         if(flags&8)for(size_t j=0;j<m.indices.size();j+=3){
+             V3 a=m.vertices[m.indices[j]],b=m.vertices[m.indices[j+1]],c=m.vertices[m.indices[j+2]];
+@@ -78,6 +108,21 @@
+         if(surface>.5f&&(flags==7||flags==23))std::fill(m.colors.begin(),m.colors.end(),AsphaltPacked);
+         else if(surface== -1.f&&flags==7)std::fill(m.colors.begin(),m.colors.end(),SidewalkPacked);
+         if(flags&1){cityRenderMeshes.push_back(uint32_t(meshes.size()));object(uint32_t(meshes.size()),transform({0,0,0}),{},center,radius,range,surface);meshes.push_back(std::move(m));}
++    }
++    if(!propIndex.is_null())for(const auto& part:propIndex.at("props")){
++        const auto xyz=[](const nlohmann::json& a){return V3{a.at(0),a.at(1),a.at(2)};};
++        MeshData mesh;
++        float radius=0;
++        for(const auto& pos:part.at("vertices")){
++            auto v=xyz(pos);mesh.vertices.push_back(v);radius=std::max(radius,v.length());
++        }
++        part.at("indices").get_to(mesh.indices);part.at("colors").get_to(mesh.colors);
++        part.at("edges").get_to(mesh.edges);
++        const uint32_t token=part.at("token");
++        mesh.captionTokens.assign(mesh.indices.size()/3,token);
++        const auto body=physics.addLightProp(mesh,xyz(part.at("center")),part.at("mass"));
++        lightProps.push_back({uint32_t(meshes.size()),body,token,radius});
++        meshes.push_back(std::move(mesh));
+     }
+     for(uint32_t i=0;i<routes;++i){Lane lane;lane.flags=r.read<uint32_t>();lane.width=r.read<float>();auto points=r.read<uint32_t>(),links=r.read<uint32_t>();
+         if(points<2||points>10000||links>100)throw std::runtime_error("Invalid lane");r.list(lane.points,points);r.list(lane.next,links);
+@@ -235,13 +280,27 @@
+             }continue;
+         }
+         auto chosen=findSpawn(false,t.random,true);if(!chosen)continue;auto s=*chosen;auto f=laneForward(s.lane,s.along);physics.resetCar(t.car,s.p+V3{0,.9f,0},std::atan2(f.x,f.z));t.lane=s.lane;t.along=s.along;t.nextLane=chooseNext(t.lane,t.random);t.stalled=0;t.captionEntity=0;}
+-    for(auto& w:people)if(distant(position(physics.pedestrian(w.body)),true)){auto chosen=findSpawn(true,w.random,true);if(!chosen)continue;auto s=*chosen;physics.resetPedestrian(w.body,s.p+V3{0,.78f,0});w.lane=s.lane;w.along=s.along;w.captionEntity=0;}
++    for(auto& w:people){
++        V3 pos=position(physics.pedestrian(w.body));
++        if(!distant(pos,true))continue;
++        if(physics.pedestrianFallen(w.body)){
++            constexpr double minimumAfterHit=20,minimumOffscreen=8;
++            if(w.fallenAt<0 || simulationTime-w.fallenAt<minimumAfterHit ||
++               simulationTime-w.lastInView<minimumOffscreen || playerDistance(pos)<70.f)continue;
++        }
++        auto chosen=findSpawn(true,w.random,true);
++        if(!chosen)continue;
++        auto s=*chosen;
++        physics.resetPedestrian(w.body,s.p+V3{0,.78f,0});
++        w.lane=s.lane;w.along=s.along;w.captionEntity=0;
++        w.fallenAt=w.lastInView=-1;
++    }
+ }
+ void World::update(float dt,Input input,bool autodrive){
+     physics.setCarLateralGrip(0,autodrive?1:playerFrontGrip,autodrive?1:playerRearGrip);
+     physics.setCarFrontDrive(0,autodrive?.5f:playerFrontDrive);
+     controls=autodrive?driver(traffic[0],dt):input;
+-    physics.drive(0,controls,autodrive||playerSteeringLimit,autodrive?0:PlayerMaxSpeedKmh);advance(dt);
++    physics.drive(0,controls,autodrive||playerSteeringLimit,autodrive?0:PlayerMaxSpeedKmh,!autodrive);advance(dt);
+     if(position(player().body).y< -20)reset();
+ }
+ void World::advance(float dt){
+@@ -249,7 +308,18 @@
+     if(int(simulationTime*25)!=int((simulationTime-dt)*25)){
+         const double start=now();
+         for(size_t i=1;i<traffic.size();++i)if(traffic[i].enabled&&traffic[i].playerSlot<0){physics.setCarDetail(traffic[i].car,playerDistance(physics.carPosition(traffic[i].car)));physics.drive(traffic[i].car,driver(traffic[i],.04f));}
+-        for(auto& w:people){if(physics.pedestrianFallen(w.body))continue;V3 p=position(physics.pedestrian(w.body));w.along=closestAlong(w.lane,p);
++        std::vector<Camera> chaseViews;
++        for(auto& w:people){
++            V3 p=position(physics.pedestrian(w.body));
++            if(physics.pedestrianFallen(w.body)){
++                if(w.fallenAt<0)w.fallenAt=w.lastInView=simulationTime;
++                if(chaseViews.empty())for(size_t slot=0;slot<(multiplayer?MaxPlayers:1);++slot){
++                    if(traffic.at(playerTraffic[slot]).enabled)chaseViews.push_back(playerCamera(slot,1,false));
++                }
++                for(const auto& camera:chaseViews)if(inRacingView(camera,p)){w.lastInView=simulationTime;break;}
++                continue;
++            }
++            w.along=closestAlong(w.lane,p);
+             if(lanes[w.lane].length-w.along<.8f){w.lane=chooseNext(w.lane,w.random);w.along=closestAlong(w.lane,p);}
+             V3 d=lanePoint(w.lane,w.along+1.5f)-p;d.y=0;physics.walk(w.body,d.normalized()*w.speed);}
+         workTimings[0].add(now()-start);
+@@ -295,7 +365,7 @@
+         const bool autonomous=autonomousPlayers[slot];physics.setCarDetail(t.car,0);
+         physics.setCarLateralGrip(t.car,autonomous?1:playerFrontGrip,autonomous?1:playerRearGrip);
+         physics.setCarFrontDrive(t.car,autonomous?.5f:playerFrontDrive);
+-        physics.drive(t.car,inputs[slot],autonomous||playerSteeringLimit,autonomous?0:PlayerMaxSpeedKmh);}}
++        physics.drive(t.car,inputs[slot],autonomous||playerSteeringLimit,autonomous?0:PlayerMaxSpeedKmh,!autonomous);}}
+     controls=inputs[0];advance(dt);
+ }
+ std::array<V3,4> World::playerFootprint(size_t slot)const{
+@@ -332,7 +402,7 @@
+         auto s=*spawn;auto f=laneForward(s.lane,s.along);physics.resetCar(t.car,s.p+V3{0,.9f,0},std::atan2(f.x,f.z));
+         t.lane=s.lane;t.along=s.along;t.nextLane=chooseNext(s.lane,t.random);t.stalled=0;t.captionEntity=0;
+     }
+-    for(auto& w:people)if(near(position(physics.pedestrian(w.body)))){
++    for(auto& w:people)if(!physics.pedestrianFallen(w.body)&&near(position(physics.pedestrian(w.body)))){
+         auto spawn=findSpawn(true,w.random,true);if(!spawn)throw std::runtime_error("No safe pedestrian relocation for starting grid");
+         auto s=*spawn;physics.resetPedestrian(w.body,s.p+V3{0,.78f,0});w.lane=s.lane;w.along=s.along;w.captionEntity=0;
+     }
+@@ -531,6 +601,16 @@
+ const std::vector<DrawObject>& World::drawObjects(){
+     frameObjects=statics;
+     if(captionsEnabled)frameEntities=staticEntities;
++    for(const auto& prop:lightProps){
++        const Matrix pose=physics.propPose(prop.body);
++        const V3 center=position(pose);
++        frameObjects.push_back({prop.mesh,{pose,{},0},center,prop.radius,300});
++        if(captionsEnabled){
++            auto& entity=frameEntities.at(prop.token);
++            entity.position=center;
++            entity.dynamic=true;
++        }
++    }
+     float token=0;
+     const auto entity=[&](uint64_t& id,uint32_t captionId,V3 p,bool ego){
+         if(!captionsEnabled)return;
+--- a/Matrix-Game-4/game/racing/src/World.h
++++ b/Matrix-Game-4/game/racing/src/World.h
+@@ -80,7 +80,7 @@
+     struct Building {uint32_t mesh;V3 size;};
+     struct Lane {std::vector<V3> points;std::vector<float> cumulative;std::vector<uint32_t> next;float width=4,length=0;uint32_t flags=0;};
+     struct Traffic {size_t car=0,model=0;uint32_t lane=0,nextLane=0,random=1;float along=0,stalled=0;bool parked=false,enabled=true;int playerSlot=-1;uint64_t captionEntity=0;};
+-    struct Walker {size_t body=0;uint32_t lane=0,random=1;float along=0,phase=0,speed=1.3f;uint64_t captionEntity=0;uint32_t captionId=0;};
++    struct Walker {size_t body=0;uint32_t lane=0,random=1;float along=0,phase=0,speed=1.3f;uint64_t captionEntity=0;uint32_t captionId=0; double fallenAt=-1, lastInView=-1;};
+     struct Parking {V3 p;float yaw;uint32_t model;};
+     struct Spawn {uint32_t lane;float along;V3 p;float rankDistance=0;};
+     Physics physics;
+@@ -91,6 +91,8 @@
+     bool captionsEnabled=false;
+     std::vector<CarModel> models;
+     std::vector<Building> buildings;
++    struct LightProp {uint32_t mesh,body,token; float radius;};
++    std::vector<LightProp> lightProps;
+     std::vector<DrawObject> statics,frameObjects;
+     std::vector<Traffic> traffic;
+     std::vector<Walker> people;
+--- a/Matrix-Game-4/matrix_game/server/app.py
++++ b/Matrix-Game-4/matrix_game/server/app.py
+@@ -1,6 +1,8 @@
+ #!/usr/bin/env python3
+ """Loopback-only castle game service; native fixed-sink model + WebRTC display."""
+ import argparse
++import copy
++import gc
+ import asyncio
+ from collections import deque
+ import html
+@@ -44,6 +46,8 @@
+     def __init__(self, args):
+         super().__init__(args)
+         self.active = None
++        self.changing_preset = False
++        self.racing_realtime_fps = args.fps
+         self.lock = asyncio.Lock()
+         self.gen = self.vae = self.prompt = None
+         self.sink_latent = None
+@@ -52,10 +56,46 @@
+ 
+ 
+ 
+-    async def start(self, mode, monitor=False, game_options=None):
++    def select_racing_preset(self, preset):
++        if self.gen is not None and self.args.preset == preset:
++            return
++        import torch
++        previous = self.args
++        requested = copy.copy(previous)
++        requested.preset = preset
++        requested.fps = 8 if preset == "quality" else self.racing_realtime_fps
++        requested.steps = requested.first_steps = requested.vae_backend = None
++        requested.vae_graph = requested.dit_runtime = None
++        resolve_model_arguments(requested)
++        def release():
++            self.gen = self.vae = self.prompt = self.sink_latent = self.caption_encoder = None
++            gc.collect()
++            torch.cuda.empty_cache()
++        release()
++        self.args = requested
++        try:
++            self.load()
++            return
++        except Exception as problem:
++            message = str(problem)
++            LOG.exception("Could not load racing preset %s", preset)
++        release()
++        self.args = previous
++        self.load()
++        raise RuntimeError("Could not start the selected graphics preset: " + message)
++
++    async def start(self, mode, monitor=False, game_options=None, preset=None):
+         async with self.lock:
+             if self.active is not None:
+                 raise web.HTTPConflict(text="A game session is already active; stop it first.")
++            if mode == "model" and preset and (self.gen is None or preset != self.args.preset):
++                self.changing_preset = True
++                try:
++                    await asyncio.to_thread(self.select_racing_preset, preset)
++                finally:
++                    self.changing_preset = False
++            if self.args.scene == "racing":
++                self.args.fps = 8 if mode == "model" and self.args.preset == "quality" else self.racing_realtime_fps
+             session = Session(self, mode, monitor, game_options)
+             self.active = session
+             try:
+@@ -378,7 +418,7 @@
+         return web.FileResponse(Path(__file__).parent.parent / "web/mediamtx-reader.LICENSE")
+     async def status(request):
+         session = runtime.active
+-        return web.json_response(dict(ready=True, fps=runtime.args.fps, active=session.id if session else None,
++        return web.json_response(dict(ready=not runtime.changing_preset and (runtime.args.reference_only or runtime.gen is not None), fps=runtime.args.fps, active=session.id if session else None,
+                                       config=runtime.config(),
+                                       report=dict(session.report) if session else None))
+     async def start(request):
+@@ -386,10 +426,10 @@
+             body = await request.json()
+         except (ValueError, UnicodeDecodeError):
+             raise web.HTTPBadRequest(text="Invalid JSON") from None
+-        if not isinstance(body, dict) or set(body) - {"mode", "monitor", "game_options"}:
++        if not isinstance(body, dict) or set(body) - {"mode", "monitor", "game_options", "render_quality"}:
+             raise web.HTTPBadRequest(text="Invalid session options")
+         mode = body.get("mode", "model")
+-        if mode not in ("model", "reference") or (mode == "model" and runtime.gen is None):
++        if mode not in ("model", "reference") or (mode == "model" and runtime.args.reference_only):
+             raise web.HTTPBadRequest(text="Model not available")
+         monitor = body.get("monitor", False)
+         if type(monitor) is not bool or (monitor and mode != "model"):
+@@ -401,7 +441,10 @@
+                 options = game_options(options or {})
+             except ValueError as exc:
+                 raise web.HTTPBadRequest(text=str(exc)) from None
+-            session = await runtime.start(mode, monitor, options)
++            preset = body.get("render_quality", "realtime")
++            if preset not in ("realtime", "quality"):
++                raise web.HTTPBadRequest(text="Unknown racing graphics preset")
++            session = await runtime.start(mode, monitor, options, preset)
+         else:
+             if options is not None:
+                 raise web.HTTPBadRequest(text="Racing options are not valid for this scene")
+--- a/Matrix-Game-4/matrix_game/web/index.html
++++ b/Matrix-Game-4/matrix_game/web/index.html
+@@ -25,6 +25,7 @@
+ <body>
+ <header><h1>__SCENE_NAME__</h1><span id="stats">Disconnected</span><select id="mode" aria-label="Video source"><option value="model">Model</option><option value="reference">Reference</option></select><label class="monitor-option"><input id="monitor" type="checkbox">Reference + Render</label><label class="monitor-option"><input id="sound" type="checkbox" checked>Sound</label><button id="play">Play</button><button id="stop" disabled>Stop</button><button id="fullscreen" title="Fullscreen" aria-label="Fullscreen">&#x26F6;</button></header>
+ <section id="racing-options" hidden style="padding:8px 16px;display:flex;gap:12px;flex-wrap:wrap;align-items:center">
++<label>画质 <select id="render-quality" aria-label="画质"><option value="realtime">流畅 · 24 FPS</option><option value="quality">高画质 · 8 FPS</option></select></label>
+ <select id="race-mode" aria-label="Game mode"><option value="time_trial">Time trial</option><option value="pursuit">Pursuit</option><option value="drive">Free drive</option></select>
+ <select id="route" aria-label="Route"><option value="downtown">Downtown</option><option value="avenue">Avenue</option><option value="skyway">Skyway</option></select>
+ <label>Front drive <input id="front-drive" type="range" min="0" max="1" step="0.05" value="0.7"><output>0.70</output></label>
+@@ -64,7 +65,7 @@
+  const scale=Math.min(devicePixelRatio||1,2);$('hud').width=Math.round(surface.clientWidth*scale);$('hud').height=Math.round(surface.clientHeight*scale);
+  $('panel-labels').hidden=!isDual();drawHud();
+ }
+-function options(){ $('monitor').disabled=starting||!!session||$('mode').value!=='model';for(const input of $('racing-options').querySelectorAll('input,select'))input.disabled=starting||!!session;if(racing&&$('race-mode').value==='pursuit'){$('route').value='avenue';$('route').disabled=true;}layout(); }
++function options(){ $('monitor').disabled=starting||!!session||$('mode').value!=='model';for(const input of $('racing-options').querySelectorAll('input,select'))input.disabled=starting||!!session;$('render-quality').disabled=starting||!!session||$('mode').value!=='model';if(racing&&$('race-mode').value==='pursuit'){$('route').value='avenue';$('route').disabled=true;}layout(); }
+ $('race-mode').onchange=options;
+ $('monitor').onchange=layout;$('mode').onchange=options;new ResizeObserver(layout).observe($('stage'));
+ const actionKeys=racing?{KeyR:'recover',KeyP:'pause',Enter:'resume'}:{Space:'jump',ShiftLeft:'dash',KeyR:'reload',KeyT:'trap',KeyH:'cover'};
+@@ -119,12 +120,12 @@
+  $('play').disabled=false;$('mode').disabled=false;$('stop').disabled=true;stopping=false;options();note('Stopped');
+ }
+ $('play').onclick=async()=>{
+- if(starting||session)return;starting=true;$('play').disabled=true;$('mode').disabled=true;options();note('Starting');
++ if(starting||session)return;starting=true;$('play').disabled=true;$('mode').disabled=true;options();note(racing?'正在连接视频，切换画质时需重新加载模型…':'Starting');
+  sound.reset();const audioReady=unlockSound();
+  try{
+   await audioReady;
+   const game_options=racing?{mode:$('race-mode').value,route:$('route').value,front_drive:Number($('front-drive').value),front_grip:Number($('front-grip').value),rear_grip:Number($('rear-grip').value)}:undefined;
+-  const response=await fetch('/api/start',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({mode:$('mode').value,monitor:isDual(),game_options})});
++  const response=await fetch('/api/start',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({mode:$('mode').value,monitor:isDual(),game_options,render_quality:racing?$('render-quality').value:undefined})});
+   if(!response.ok)throw Error(await response.text());session=await response.json();seq=0;metadata.clear();presented=[];lastState=null;lastVideoAt=0;clientStats={presented:0,matched:0,gameFrame:-1,error:null};$('stop').disabled=false;layout();
+   const id=session.id,current=()=>session?.id===id;
+   ws=new WebSocket(`${location.protocol==='https:'?'wss':'ws'}://${location.host}/api/${id}/ws`);
