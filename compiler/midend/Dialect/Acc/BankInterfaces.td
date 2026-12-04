@@ -20,28 +20,31 @@ include "mlir/IR/OpBase.td"
 def BankSSALowering : OpInterface<"BankSSALowering"> {
   let cppNamespace = "::buddy::acc";
   let description = [{
-    A Ball computation on virtual banks. Its one result is the destination
-    bank after the computation.
+    A Ball computation on virtual banks. If it writes a bank, its one result
+    is the destination bank after the computation.
   }];
   let methods = [
     InterfaceMethod<"The source banks it reads, at most two.",
                     "::llvm::SmallVector<::mlir::Value, 2>", "getSourceBanks">,
-    InterfaceMethod<"The bank it writes.", "::mlir::Value",
+    InterfaceMethod<"The bank it writes, or a null value.", "::mlir::Value",
                     "getDestinationBank">,
     InterfaceMethod<"Whether it also reads the old destination.", "bool",
                     "readsDestination">,
     InterfaceMethod<[{
         Creates the physical operation on the physical banks `sources` and
-        `destination` at the insertion point of `builder`.
+        `destination` at the insertion point of `builder`. A computation
+        without a destination receives bank 0.
       }], "::mlir::Operation *", "buildPhysical",
       (ins "::mlir::OpBuilder &":$builder,
            "::llvm::ArrayRef<int64_t>":$sources, "int64_t":$destination)>,
   ];
   let verify = [{
-    if ($_op->getNumResults() != 1 ||
-        !$_op->getResult(0).getType().isInteger(64))
-      return $_op->emitOpError("gives exactly the destination bank");
-    if (::mlir::cast<ConcreteOp>($_op).getSourceBanks().size() > 2)
+    auto ball = ::mlir::cast<ConcreteOp>($_op);
+    bool writes = bool(ball.getDestinationBank());
+    if ($_op->getNumResults() != unsigned(writes) ||
+        (writes && !$_op->getResult(0).getType().isInteger(64)))
+      return $_op->emitOpError("gives one i64 result per destination bank");
+    if (ball.getSourceBanks().size() > 2)
       return $_op->emitOpError("reads at most two source banks");
     return ::mlir::success();
   }];
