@@ -221,11 +221,15 @@ public:
             return WalkResult::interrupt();
           sources.push_back(*bank);
         }
-        FailureOr<int64_t> destination = bankOf(op, ball.getDestinationBank());
-        if (failed(destination))
-          return WalkResult::interrupt();
-        banks[op->getResult(0)] = *destination;
-        ball.buildPhysical(builder, sources, *destination);
+        int64_t destination = 0;
+        if (Value handle = ball.getDestinationBank()) {
+          FailureOr<int64_t> bank = bankOf(op, handle);
+          if (failed(bank))
+            return WalkResult::interrupt();
+          destination = *bank;
+          banks[op->getResult(0)] = destination;
+        }
+        ball.buildPhysical(builder, sources, destination);
       } else {
         return WalkResult::advance();
       }
